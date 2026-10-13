@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0b0f14">
+<link rel="shortcut icon" href="images/gift.png" type="image/x-icon">
+<title>Forgive Me 🥺</title>
+<style>
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --bg: #0b0f14;
+    --ink: #eaf4fb;
+    --soft: #a9c7dc;
+    --accent: #8ecbea;
+    --rose: #f2a0b8;
+  }
+
+  html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+
+  body {
+    font-family: Georgia, 'Times New Roman', serif;
+    color: var(--ink);
+    background: radial-gradient(ellipse at 50% 0%, #162433 0%, var(--bg) 60%);
+    background-attachment: fixed;
+    min-height: 100vh;
+    min-height: 100dvh;
+    overflow-x: hidden;
+  }
+
+  /* floating stars */
+  .stars { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+  .stars i {
+    position: absolute;
+    width: 3px; height: 3px;
+    border-radius: 50%;
+    background: #fff;
+    opacity: .0;
+    animation: twinkle var(--t, 4s) ease-in-out infinite;
+    animation-delay: var(--d, 0s);
+  }
+  @keyframes twinkle { 0%,100% { opacity: .05; } 50% { opacity: .8; } }
+
+  .wrap {
+    position: relative;
+    z-index: 1;
+    max-width: 680px;
+    margin: 0 auto;
+    padding: calc(8vh + env(safe-area-inset-top)) 22px calc(10vh + env(safe-area-inset-bottom));
+  }
+
+  h1 {
+    text-align: center;
+    font-weight: 400;
+    font-size: clamp(1.9rem, 7vw, 2.6rem);
+    color: var(--rose);
+    text-shadow: 0 0 18px rgba(242,160,184,.45);
+    margin-bottom: .4rem;
+  }
+
+  .subtitle {
+    text-align: center;
+    font-style: italic;
+    color: var(--soft);
+    font-size: clamp(.95rem, 3.6vw, 1.05rem);
+    margin-bottom: 6vh;
+  }
+
+  .card {
+    margin-bottom: 2.4rem;
+    opacity: 0;
+    transform: translateY(16px);
+    transition: opacity .9s ease, transform .9s ease;
+  }
+  .card.show { opacity: 1; transform: translateY(0); }
+
+  .card h2 { display: none; }
+
+  .card p {
+    font-size: clamp(1.02rem, 4vw, 1.12rem);
+    line-height: 1.95;
+  }
+
+  .card:not(.last)::after {
+    content: "♡";
+    display: block;
+    text-align: center;
+    color: var(--rose);
+    opacity: .55;
+    margin-top: 2.2rem;
+  }
+
+  .card.last p { font-style: italic; color: var(--rose); }
+
+  .signature {
+    text-align: right;
+    font-style: italic;
+    color: var(--rose);
+    margin: 2rem 0 0;
+  }
+
+  .back-link {
+    display: block;
+    text-align: center;
+    margin: 6vh auto 0;
+    color: var(--rose);
+    text-decoration: none;
+    font-size: .95rem;
+    border: 1px solid var(--rose);
+    border-radius: 30px;
+    padding: 12px 28px;
+    width: fit-content;
+    transition: all .2s ease;
+  }
+  .back-link:hover, .back-link:active { background: var(--rose); color: #1b0f15; }
+
+  .sound-toggle {
+    position: fixed;
+    top: calc(14px + env(safe-area-inset-top));
+    right: 14px;
+    z-index: 10;
+    background: rgba(255,255,255,.1);
+    border: 1px solid rgba(255,255,255,.4);
+    border-radius: 50%;
+    width: 44px; height: 44px;
+    font-size: 1.1rem;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .card { transition: none; opacity: 1; transform: none; }
+    .stars i { animation: none; opacity: .4; }
+  }
+</style>
+</head>
+<body>
+
+<audio id="bgm" src="song/bergema selamanya.mp3" loop></audio>
+<button class="sound-toggle" id="soundToggle" title="Mute/unmute music" aria-label="Mute/unmute music">🔊</button>
+<div class="stars" id="stars" aria-hidden="true"></div>
+
+<main class="wrap">
+  <h1>Forgive Me</h1>
+  <p class="subtitle">baca pelan-pelan ya, sayang...</p>
+
+  <section class="card">
+    <h2>🥺 Maafku</h2>
+    <p>Maafkan aku atas kesalahanku kemarin. Aku tahu perbuatanku membuatmu sangat kecewa dan membuat kepercayaanmu padaku hilang. Jujur, aku tidak pernah berniat menyakitimu, dan aku tidak pernah berniat berpaling darimu. Itu murni kebodohanku, dan aku tidak punya pembelaan apa pun atas kesalahan itu. Mungkin kata maaf saja tidak cukup untuk semuanya, tapi aku tetap memohon padamu dengan sepenuh hati.</p>
+  </section>
+
+  <section class="card">
+    <h2>🌷 Tentang Kamu</h2>
+    <p>Aku tidak tahu seberapa lapang dadamu sampai kamu masih bertahan di sampingku. Kamu begitu mulia, sabar, dan tulus. Kamu bisa saja pergi, tapi kamu masih memilih untuk memberiku kesempatan. Sungguh beruntung aku memilikimu.</p>
+  </section>
+
+  <section class="card">
+    <h2>💗 Rasa Sayangku</h2>
+    <p>Aku mencintaimu lebih dari yang kamu tahu. Mungkin kamu tidak pernah melihatnya, mungkin aku buruk dalam menunjukkannya, dan mungkin aku tidak cukup sering mengatakannya. Tapi setiap hal kecil tentangmu penting bagiku. Aku memikirkanmu lebih dari yang kuakui, dan aku peduli padamu lebih dari yang kubiarkan terlihat. Bahkan ketika aku diam atau bersikap seolah tidak apa-apa, perasaanku nyata.</p>
+    <p style="margin-top:1rem">Terkadang aku merasa belum cukup baik, seolah kamu pantas mendapatkan seseorang yang lebih baik. Tapi aku tidak bisa menahan betapa aku mencintaimu. Ini lebih dari kata-kata, lebih dari yang bisa kujelaskan.</p>
+  </section>
+
+  <section class="card">
+    <h2>🤝 Janjiku</h2>
+    <p>Aku berjanji tidak akan membuatmu kecewa lagi. Aku akan belajar menjadi lebih baik, lebih jujur, dan lebih menjaga hatimu. Izinkan aku terus bersamamu, dan biarkan aku membuktikannya lewat sikapku, bukan hanya lewat kata-kata.</p>
+  </section>
+
+  <section class="card last">
+    <h2>♾️ Tanpamu</h2>
+    <p>Aku tidak bisa kalau tidak denganmu. Kamu adalah rumah tempat aku ingin pulang. Aku menyayangimu lebih dari apa pun, lebih dari yang pernah kamu mengerti, bahkan jika aku tidak pernah bisa mengatakan semua yang kurasakan.</p>
+  </section>
+
+  <p class="signature">— kalfin, yang sangat menyayangimu</p>
+
+  <a href="flower.html" class="back-link">kembali ke kamu 🌸</a>
+</main>
+
+<script>
+  // stars
+  const starBox = document.getElementById('stars');
+  for (let i = 0; i < 40; i++) {
+    const s = document.createElement('i');
+    s.style.left = Math.random() * 100 + '%';
+    s.style.top = Math.random() * 100 + '%';
+    s.style.setProperty('--t', (3 + Math.random() * 4) + 's');
+    s.style.setProperty('--d', (Math.random() * 4) + 's');
+    starBox.appendChild(s);
+  }
+
+  // reveal on scroll
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('show'); });
+  }, { threshold: 0.15 });
+  document.querySelectorAll('.card').forEach(c => io.observe(c));
+
+  // background music
+  const bgm = document.getElementById('bgm');
+  const soundToggle = document.getElementById('soundToggle');
+  bgm.volume = 0.25;
+
+  function tryPlay() { bgm.play().catch(() => {}); }
+  tryPlay();
+  ['click', 'touchstart', 'keydown', 'scroll'].forEach(evt =>
+    document.addEventListener(evt, tryPlay, { once: true, passive: true })
+  );
+
+  soundToggle.addEventListener('click', () => {
+    bgm.muted = !bgm.muted;
+    soundToggle.textContent = bgm.muted ? '🔇' : '🔊';
+    tryPlay();
+  });
+</script>
+
+</body>
+</html>
