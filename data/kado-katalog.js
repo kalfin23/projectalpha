@@ -201,6 +201,218 @@ window.KATALOG = {
       "url": "https://thepalacejeweler.com/product/cincin-pique"
     },
     {
+      "id": "cincin-palace-pink-theory-bazel",
+      "kategori": "cincin",
+      "merek": "The Palace",
+      "model": "Cincin Wanita Pink Theory Bazel",
+      "warna": [
+        "emas putih"
+      ],
+      "harga": 1641430,
+      "hargaCatatan": "harga mulai dari, tergantung ukuran dan kadar",
+      "tersedia": true,
+      "gambar": "images/kado/cincin-palace-pink-theory-bazel.webp",
+      "url": "https://thepalacejeweler.com/product/cincin-pink-theory-bazel"
+    },
+    {
+      "id": "cincin-palace-blush",
+      "kategori": "cincin",
+      "merek": "The Palace",
+      "model": "Cincin Wanita Blush",
+      "warna": [
+        "emas putih"
+      ],
+      "harga": 1679020,
+      "hargaCatatan": "harga mulai dari, tergantung ukuran dan kadar",
+      "tersedia": true,
+      "gambar": "images/kado/cincin-palace-blush.webp",
+      "url": "https://thepalacejeweler.com/product/cincin-blush"
+    },
+    {
+      "id": "cincin-palace-satu-hati",
+      "kategori": "cincin",
+      "merek": "The Palace",
+      "model": "Cincin Wanita Satu Hati",
+      "warna": [],
+      "harga": 1709700,
+      "hargaCatatan": "harga mulai dari, tergantung ukuran dan kadar",
+      "tersedia": true,
+      "gambar": "images/kado/cincin-palace-satu-hati.webp",
+      "url": "https://thepalacejeweler.com/product/cincin-satu-hati"
+    },
+    {
+      "id": "cincin-palace-lovekey-pink-heart",
+      "kategori": "cincin",
+      "merek": "The Palace",
+      "model": "Cincin Wanita Lovekey Pink Heart",
+      "warna": [
+        "emas kuning"
+      ],
+      "harga": 1791790,
+      "hargaCatatan": "harga mulai dari, tergantung ukuran dan kadar",
+      "tersedia": true,
+      "gambar": "images/kado/cincin-palace-lovekey-pink-heart.webp",
+      "url": "https://thepalacejeweler.com/product/cincin-lovekey-pink-heart"
+    },
+    {
+      "id": "cincin-palace-pink-theory-holo",
+      "kategori": "cincin",
+      "merek": "The Palace",
+      "model": "Cincin Wanita Pink Theory Scattered Holo Solitaire",
+      "warna": [
+        "emas kuning"
+      ],
+      "harga": 1917090,
+      "hargaCatatan": "harga mulai dari, tergantung ukuran dan kadar",
+      "tersedia": true,
+      "gambar": "images/kado/cincin-palace-pink-theory-holo.webp",
+      "url": "https://thepalacejeweler.com/product/cincin-pink-theory-scattered-holo-solitaire"
+    },
+    {
+      "id": "cincin-palace-spectrum-teardrop-pink",
+      "kategori": "cincin",
+      "merek": "The Palace",
+      "model": "Cincin Wanita Spectrum of Pink Beach Teardrop Pink",
+      "warna": [
+        "emas putih"
+      ],
+      "harga": 1942150,
+      "hargaCatatan": "harga mulai dari, tergantung ukuran dan kadar",
+      "tersedia": true,
+      "gambar": "images/kado/cincin-palace-spectrum-teardrop-pink.webp",
+      "url": "https://thepalacejeweler.com/product/cincin-spectrum-of-pink-beach-teardrop-pink"
+    },
+    {
+      "id": "cincin-palace-origami",
+      "kategori": "cincin",
+      "merek": "The Palace",
+      "model": "Cincin Wanita Origami",
+      "warna": [],
+      "harga": 2001600,
+      "hargaCatatan": "harga mulai dari, tergantung ukuran dan kadar",
+      "tersedia": true,
+      "gambar": "images/kado/cincin-palace-origami.webp",
+      "url": "https://thepalacejeweler.com/product/cincin-emas-origami"
+    },
+    {
+      "id": "cincin-palace-spectrum-beach-blue",
+      "kategori": "cincin",
+      "merek": "The Palace",
+      "model": "Cincin Wanita Spectrum of Pink Beach Blue",
+      "warna": [
+        "emas putih"
+      ],
+      "harga": 2042390,
+      "hargaCatatan": "harga mulai dari, tergantung ukuran dan kadar",
+      "tersedia": true,
+      "gambar": "images/kado/cincin-palace-spectrum-beach-blue.webp",
+      "url": "https://thepalacejeweler.com/product/cincin-spectrum-of-pink-beach-blue"
+    },
+    {
+      "id": "cincin-palace-seaside-seashell",
+      "kategori": "cincin",
+      "merek": "The Palace",
+      "model": "Cincin Wanita Seaside Seashell",
+      "warna": [
+        "emas kuning"
+      ],
+      "harga": 2054920,
+      "hargaCatatan": "harga mulai dari, tergantung ukuran dan kadar",
+      "tersedia": true,
+      "gambar": "images/kado/cincin-palace-seaside-seashell.webp",
+      "url": "https://thepalacejeweler.com/product/cincin-seaside-seashell"
+    },
+    {
+      "id": "cincin-palace-love-letter-locket",
+      "kategori": "cincin",
+      "merek": "The Palace",
+      "model": "Cincin Wanita Love Letter Locket",
+      "warna": [
+        "emas kuning"
+      ],
+      "harga": 2468410,
+      "hargaCatatan": "harga mulai dari, tergantung ukuran dan kadar",
+      "tersedia": true,
+      "gambar": "images/kado/cincin-palace-love-letter-locket.webp",
+      "url": "https://thepalacejeweler.com/product/cincin-love-letter-locket"
+    },
+    {
+      "id": "cincin-palace-simpul",
+      "kategori": "cincin",
+      "merek": "The Palace",
+      "model": "Cincin Wanita Simpul",
+      "warna": [],
+      "harga": 2543700,
+      "hargaCatatan": "harga mulai dari, tergantung ukuran dan kadar",
+      "tersedia": true,
+      "gambar": "images/kado/cincin-palace-simpul.webp",
+      "url": "https://thepalacejeweler.com/product/cincin-emas-simpul"
+    },
+    {
+      "id": "cincin-palace-moela-hana",
+      "kategori": "cincin",
+      "merek": "The Palace",
+      "model": "Cincin Moela Areumi Hana",
+      "warna": [],
+      "harga": 3020000,
+      "hargaCatatan": "harga mulai dari, tergantung ukuran dan kadar",
+      "tersedia": true,
+      "gambar": "images/kado/cincin-palace-moela-hana.webp",
+      "url": "https://thepalacejeweler.com/product/cincin-moela-areumi-hana"
+    },
+    {
+      "id": "cincin-palace-moela-yeri",
+      "kategori": "cincin",
+      "merek": "The Palace",
+      "model": "Cincin Moela Areumi Yeri",
+      "warna": [],
+      "harga": 3150000,
+      "hargaCatatan": "harga mulai dari, tergantung ukuran dan kadar",
+      "tersedia": true,
+      "gambar": "images/kado/cincin-palace-moela-yeri.webp",
+      "url": "https://thepalacejeweler.com/product/cincin-moela-areumi-yeri"
+    },
+    {
+      "id": "cincin-palace-moela-binna",
+      "kategori": "cincin",
+      "merek": "The Palace",
+      "model": "Cincin Moela Areumi Binna",
+      "warna": [],
+      "harga": 3390000,
+      "hargaCatatan": "harga mulai dari, tergantung ukuran dan kadar",
+      "tersedia": true,
+      "gambar": "images/kado/cincin-palace-moela-binna.webp",
+      "url": "https://thepalacejeweler.com/product/cincin-moela-areumi-binna"
+    },
+    {
+      "id": "cincin-palace-moela-dalla",
+      "kategori": "cincin",
+      "merek": "The Palace",
+      "model": "Cincin Moela Areumi Dalla",
+      "warna": [],
+      "harga": 3410000,
+      "hargaCatatan": "harga mulai dari, tergantung ukuran dan kadar",
+      "tersedia": true,
+      "gambar": "images/kado/cincin-palace-moela-dalla.webp",
+      "url": "https://thepalacejeweler.com/product/cincin-moela-areumi-dalla"
+    },
+    {
+      "id": "cincin-palace-circlet",
+      "kategori": "cincin",
+      "merek": "The Palace",
+      "model": "Cincin Wanita Circlet",
+      "warna": [
+        "emas kuning",
+        "emas putih",
+        "rose gold"
+      ],
+      "harga": 3544500,
+      "hargaCatatan": "harga mulai dari, tergantung ukuran dan kadar",
+      "tersedia": true,
+      "gambar": "images/kado/cincin-palace-circlet.webp",
+      "url": "https://thepalacejeweler.com/product/cincin-circlet"
+    },
+    {
       "id": "lm-antam-0.5",
       "kategori": "lm",
       "merek": "Antam",
@@ -614,6 +826,171 @@ window.KATALOG = {
       "tersedia": true,
       "gambar": "images/kado/tas-elizabeth-mini-0706.webp",
       "url": "https://elizabeth.co.id/product/tas-elizabeth-mini-handbag-0706-1955/"
+    },
+    {
+      "id": "tas-ck-janie-metallic",
+      "kategori": "tas",
+      "bentuk": "top handle",
+      "merek": "Charles & Keith",
+      "model": "Tas Bow-Handle Janie Metallic Quilted",
+      "warna": [
+        "Rose Gold"
+      ],
+      "harga": 1099000,
+      "tersedia": true,
+      "gambar": "images/kado/tas-ck-janie-metallic.webp",
+      "url": "https://www.charleskeith.co.id/id/CK2-70160131-A_R.GOLD-ID.html"
+    },
+    {
+      "id": "tas-ck-janie-velvet",
+      "kategori": "tas",
+      "bentuk": "top handle",
+      "merek": "Charles & Keith",
+      "model": "Tas Bow-Handle Janie Velvet Quilted",
+      "warna": [
+        "Noir"
+      ],
+      "harga": 1199000,
+      "tersedia": true,
+      "gambar": "images/kado/tas-ck-janie-velvet.webp",
+      "url": "https://www.charleskeith.co.id/id/CK2-40701603-C_NOIR-ID.html"
+    },
+    {
+      "id": "tas-ck-arwen",
+      "kategori": "tas",
+      "bentuk": "vanity top handle",
+      "merek": "Charles & Keith",
+      "model": "Tas Arwen Vanity Top Handle Velvet Quilted",
+      "warna": [
+        "Noir"
+      ],
+      "harga": 1299000,
+      "tersedia": true,
+      "gambar": "images/kado/tas-ck-arwen.webp",
+      "url": "https://www.charleskeith.co.id/id/CK2-80782534-C_NOIR-ID.html"
+    },
+    {
+      "id": "tas-ck-ally",
+      "kategori": "tas",
+      "bentuk": "chain handle",
+      "merek": "Charles & Keith",
+      "model": "Tas Chain-Handle Ally Ruched",
+      "warna": [
+        "Glycine"
+      ],
+      "harga": 1399000,
+      "tersedia": true,
+      "gambar": "images/kado/tas-ck-ally.webp",
+      "url": "https://www.charleskeith.co.id/id/CK2-10151320-3_GLYCIN-ID.html"
+    },
+    {
+      "id": "tas-ck-aveline",
+      "kategori": "tas",
+      "bentuk": "crossbody",
+      "merek": "Charles & Keith",
+      "model": "Tas Crossbody Aveline Front Flap",
+      "warna": [
+        "Pecan Brown"
+      ],
+      "harga": 1699000,
+      "tersedia": true,
+      "gambar": "images/kado/tas-ck-aveline.webp",
+      "url": "https://www.charleskeith.co.id/id/CK2-80271831_PEC.BR-ID.html"
+    },
+    {
+      "id": "tas-pedro-ganda-mini",
+      "kategori": "tas",
+      "bentuk": "bowling mini",
+      "merek": "Pedro",
+      "model": "Tas Bowling Kulit Mini Ganda",
+      "warna": [
+        "Hitam",
+        "Dark Camel"
+      ],
+      "harga": 2299000,
+      "tersedia": true,
+      "gambar": "images/kado/tas-pedro-ganda-mini.webp",
+      "url": "https://www.pedroshoes.co.id/id/women/PW2-65060013_BLACK-ID.html"
+    },
+    {
+      "id": "tas-pedro-danielle",
+      "kategori": "tas",
+      "bentuk": "handbag",
+      "merek": "Pedro",
+      "model": "Tas Tangan Kulit Kecil Danielle",
+      "warna": [
+        "Beige Tumble",
+        "Jatuh Hitam",
+        "Jatuh Taupe Gelap"
+      ],
+      "harga": 2599000,
+      "tersedia": true,
+      "gambar": "images/kado/tas-pedro-danielle.webp",
+      "url": "https://www.pedroshoes.co.id/id/women/PW2-55210050_BEG.TU-ID.html"
+    },
+    {
+      "id": "tas-pedro-demi-midi",
+      "kategori": "tas",
+      "bentuk": "hobo",
+      "merek": "Pedro",
+      "model": "Tas Demi Midi",
+      "warna": [
+        "Beige Tumble",
+        "Taupe Tumble"
+      ],
+      "harga": 2799000,
+      "tersedia": true,
+      "gambar": "images/kado/tas-pedro-demi-midi.webp",
+      "url": "https://www.pedroshoes.co.id/id/women/PW2-75210197_BEG.TU-ID.html"
+    },
+    {
+      "id": "tas-buttonscarves-alba-mini",
+      "kategori": "tas",
+      "bentuk": "mini shoulder",
+      "merek": "Buttonscarves",
+      "model": "Alba Bag Mini",
+      "warna": [
+        "Yellow",
+        "Red",
+        "Caramel"
+      ],
+      "harga": 2275000,
+      "tersedia": true,
+      "gambar": "images/kado/tas-buttonscarves-alba-mini.webp",
+      "url": "https://www.buttonscarves.com/products/bs-alba-bag-mini-yellow"
+    },
+    {
+      "id": "tas-buttonscarves-joy-small",
+      "kategori": "tas",
+      "bentuk": "top handle",
+      "merek": "Buttonscarves",
+      "model": "Joy Bag Small",
+      "warna": [
+        "Red"
+      ],
+      "harga": 2975000,
+      "tersedia": true,
+      "gambar": "images/kado/tas-buttonscarves-joy-small.webp",
+      "url": "https://www.buttonscarves.com/products/bs-joy-bag-small-red"
+    },
+    {
+      "id": "tas-buttonscarves-city-small",
+      "kategori": "tas",
+      "bentuk": "top handle",
+      "merek": "Buttonscarves",
+      "model": "The City Bag Small",
+      "warna": [
+        "Testa Di Moro",
+        "Flag",
+        "Cremisi",
+        "Clunch",
+        "Calm",
+        "Black"
+      ],
+      "harga": 3275000,
+      "tersedia": true,
+      "gambar": "images/kado/tas-buttonscarves-city-small.webp",
+      "url": "https://www.buttonscarves.com/products/bs-the-city-bag-small-testa-di-moro"
     },
     {
       "id": "tumbler-stanley-quencher-cherry-blossom",

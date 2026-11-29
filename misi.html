@@ -197,12 +197,12 @@ const NAMA = "Shafira";
 const EMAIL_TUJUAN = "kalfinbagas@gmail.com";   /* lewat FormSubmit; kiriman pertama perlu aktivasi dari inbox ini */
 const SALDO = (window.KATALOG && KATALOG.saldo) || 4000000;
 const MAKS_PELENGKAP = 2;
-const DURASI_TANGKAP = 35;     /* detik */
+const DURASI_TANGKAP = 20;     /* detik */
 const WAKTU_PILIH = 10;        /* detik per pertanyaan Ini atau Itu */
 
 const PERTANYAAN = [
   { a: "Dipakai tiap hari ✨", b: "Disimpan baik-baik 🔒", skor: ["cincin", "lm"] },
-  { a: "Kopi ☕", b: "Teh 🍵" },
+  { a: "Kopi ☕", b: "Matcha 🍵" },
   { a: "Kenangan 💌", b: "Tabungan masa depan 🏦", skor: ["cincin", "lm"] },
   { a: "Sneakers 👟", b: "Flat shoes 🥿" },
   { a: "Cantik dilihat 🌸", b: "Berguna nanti 🧭", skor: ["cincin", "lm"] },
@@ -215,10 +215,13 @@ const PERTANYAAN = [
   { a: "Kejutan romantis 💐", b: "Hadiah yang praktis 🧰", skor: ["cincin", "lm"] },
 ];
 
+/* Game Tangkap = cari saldo belanja. Saldo hasil game dipakai di toko (misi 6). */
+const SALDO_AWAL = 1000000;   /* modal awal; saldo boleh turun sampai minus kena bom */
+const SALDO_MAKS = SALDO;     /* batas atas = 4 juta */
 const BENDA = [
-  { e: "💍", k: "cincin" }, { e: "🪙", k: "lm" }, { e: "👟", k: "sepatu" },
-  { e: "👜", k: "tas" }, { e: "🥤", k: "tumbler" }, { e: "🧥", k: "cardigan" },
-  { e: "🧦", k: "bom" },
+  { e: "💍", k: "cincin", v: 300000 }, { e: "🪙", k: "lm", v: 300000 }, { e: "👟", k: "sepatu", v: 200000 },
+  { e: "👜", k: "tas", v: 200000 }, { e: "🥤", k: "tumbler", v: 150000 }, { e: "🧥", k: "cardigan", v: 150000 },
+  { e: "💣", k: "bom", v: -500000 }, { e: "💣", k: "bom", v: -500000 }, { e: "💣", k: "bom", v: -500000 },
 ];
 
 const KATEGORI = {
@@ -328,7 +331,7 @@ async function kirimAntrian() {
    UTIL
    ===================================================================== */
 const $app = document.getElementById("app");
-const rp = n => "Rp " + Math.round(n).toLocaleString("id-ID");
+const rp = n => (n < 0 ? "−Rp " : "Rp ") + Math.abs(Math.round(n)).toLocaleString("id-ID");
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const cari = id => PRODUK.find(p => p.id === id);
 const URUTAN = ["intro", "kartu", "iniitu", "tangkap", "hitung", "gosok", "toko", "checkout", "wish", "end"];
@@ -468,9 +471,10 @@ function tangkap() {
   <section class="card pop">
     ${progres("tangkap")}
     <span class="tag">Misi 3 dari 7</span>
-    <h2>Tangkap yang kamu mau</h2>
-    <p class="sub">Geser keranjang (jari, mouse, atau tombol panah). Tangkap barang yang kamu suka, hindari kaus kaki 🧦.</p>
-    <div class="hud"><span id="skor">Tertangkap: 0</span><span id="waktu">${DURASI_TANGKAP} detik</span></div>
+    <h2>Tangkap saldo belanja</h2>
+    <p class="sub">Geser keranjang (jari, mouse, atau tombol panah). Setiap barang yang ditangkap nambah saldo belanja buat misi 6. Awas 💣, saldonya berkurang!</p>
+    <p class="note" style="margin:-8px 0 12px">💍🪙 +300rb · 👟👜 +200rb · 🥤🧥 +150rb · 💣 −500rb · maksimal ${rp(SALDO_MAKS)}</p>
+    <div class="hud"><span>Saldo: <b id="skor" style="color:var(--rose)">${rp(SALDO_AWAL)}</b></span><span id="waktu">${DURASI_TANGKAP} detik</span></div>
     <div class="game-wrap"><canvas id="catch" aria-label="Area permainan tangkap barang" role="img"></canvas></div>
     <div class="row" style="margin-top:14px">
       <button class="btn" id="go">Mulai tangkap</button>
@@ -480,13 +484,18 @@ function tangkap() {
   let W, H, dpr;
   const ukur = () => { dpr = window.devicePixelRatio || 1; W = cv.clientWidth; H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); };
   ukur();
-  const basket = { x: W / 2, w: 84 };
+  const basket = { x: W / 2, w: 64 };
   let items = [], jalan = false, raf, mulai, spawnT = 0, last;
-  const hitung = {}; let total = 0;
+  const hitung = {}; let saldo = SALDO_AWAL, efek = [];
+  const singkat = n => (n < 0 ? "−" : "+") + "Rp" + Math.abs(n / 1000) + "rb";
   const gambar = () => {
     ctx.clearRect(0, 0, W, H);
     ctx.font = "30px 'Segoe UI Emoji', 'Apple Color Emoji', sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
     items.forEach(it => ctx.fillText(it.e, it.x, it.y));
+    /* teks +Rp / −Rp yang melayang sebentar di atas keranjang */
+    ctx.font = "700 16px 'Segoe UI', sans-serif";
+    efek.forEach(f => { ctx.globalAlpha = Math.max(0, f.t / 0.9); ctx.fillStyle = f.v < 0 ? "#b71c1c" : "#2e7d32"; ctx.fillText(singkat(f.v), f.x, f.y); });
+    ctx.globalAlpha = 1;
     ctx.fillStyle = "#d81b60";
     const y = H - 26;
     ctx.beginPath(); ctx.roundRect ? ctx.roundRect(basket.x - basket.w / 2, y, basket.w, 18, 9) : ctx.rect(basket.x - basket.w / 2, y, basket.w, 18); ctx.fill();
@@ -497,12 +506,24 @@ function tangkap() {
     const sisa = Math.max(0, DURASI_TANGKAP - (t - mulai) / 1000);
     document.getElementById("waktu").textContent = Math.ceil(sisa) + " detik";
     spawnT -= dt;
-    if (spawnT <= 0) { const b = BENDA[Math.floor(Math.random() * BENDA.length)]; items.push({ ...b, x: 24 + Math.random() * (W - 48), y: -20, v: 120 + Math.random() * 90 }); spawnT = 0.6; }
-    items.forEach(it => it.y += it.v * dt);
+    /* makin lama makin cepat: kecepatan naik sampai 1,8x, jeda muncul turun dari 0,55 ke 0,3 detik */
+    const lv = 1 - sisa / DURASI_TANGKAP;
+    if (spawnT <= 0) {
+      const b = BENDA[Math.floor(Math.random() * BENDA.length)];
+      items.push({ ...b, x: 24 + Math.random() * (W - 48), y: -20, speed: (150 + Math.random() * 110) * (1 + lv * 0.8), vx: Math.random() < 0.35 ? (Math.random() - 0.5) * 140 : 0 });
+      spawnT = 0.55 - lv * 0.25;
+    }
+    items.forEach(it => {
+      it.y += it.speed * dt; it.x += it.vx * dt;
+      if (it.x < 18 || it.x > W - 18) { it.vx = -it.vx; it.x = Math.max(18, Math.min(W - 18, it.x)); }
+    });
+    efek.forEach(f => { f.t -= dt; f.y -= 40 * dt; }); efek = efek.filter(f => f.t > 0);
     items = items.filter(it => {
-      if (it.y > H - 40 && it.y < H - 10 && Math.abs(it.x - basket.x) < basket.w / 2 + 10) {
-        hitung[it.k] = (hitung[it.k] || 0) + 1; if (it.k !== "bom") total++;
-        document.getElementById("skor").textContent = "Tertangkap: " + total;
+      if (it.y > H - 40 && it.y < H - 10 && Math.abs(it.x - basket.x) < basket.w / 2 + 6) {
+        hitung[it.k] = (hitung[it.k] || 0) + 1;
+        saldo = Math.min(SALDO_MAKS, saldo + it.v);
+        efek.push({ v: it.v, x: basket.x, y: H - 50, t: 0.9 });
+        const sk = document.getElementById("skor"); sk.textContent = rp(saldo); sk.style.color = it.v < 0 ? "var(--warn)" : "var(--rose)";
         return false;
       }
       return it.y < H + 30;
@@ -529,12 +550,25 @@ function tangkap() {
   };
   const selesai = () => {
     cancelAnimationFrame(raf); jalan = false;
-    S.tangkap = hitung; save();
+    /* saldo minimal = harga kado utama termurah; kurang dari itu harus main ulang */
+    const minimal = Math.min(...PRODUK.filter(p => UTAMA.includes(p.kategori) && p.tersedia !== false).map(p => p.harga), SALDO_AWAL);
+    const lolos = saldo >= minimal;
+    S.tangkapCoba = (S.tangkapCoba || 0) + 1;
+    S.tangkap = hitung; S.saldo = saldo; save();
     const urut = Object.entries(hitung).filter(([k]) => k !== "bom").sort((a, b) => b[1] - a[1]);
-    kirim("3/7 Tangkap yang Kamu Mau",
-      (urut.length ? urut.map(([k, n]) => `${KATEGORI[k] || k}: ${n}`).join("\n") : "Tidak ada yang ditangkap") +
-      `\nKaus kaki (dihindari) tertangkap: ${hitung.bom || 0}`);
-    ke("hitung");
+    kirim("3/7 Tangkap Saldo",
+      `Percobaan ke-${S.tangkapCoba}: saldo ${rp(saldo)}${lolos ? "" : " (kurang, main ulang)"} (modal awal ${rp(SALDO_AWAL)}, maksimal ${rp(SALDO_MAKS)})\n` +
+      (urut.length ? urut.map(([k, n]) => `${KATEGORI[k] || k}: ${n}`).join("\n") : "Tidak ada barang yang ditangkap") +
+      `\n💣 Bom tertangkap: ${hitung.bom || 0}`);
+    bersihkan();
+    $app.querySelector(".game-wrap").insertAdjacentHTML("afterend", `
+      <div class="saldo-box" style="margin-top:14px"><span>Saldo belanja kamu</span><b${saldo < 0 ? ' style="color:var(--warn)"' : ""}>${rp(saldo)}</b></div>
+      <p class="note">${!lolos ? `Yah, saldonya ${saldo < 0 ? "minus" : "kurang"} 😭 Butuh minimal ${rp(minimal)} buat beli kado utama. Coba lagi ya!`
+        : saldo >= SALDO_MAKS ? "Saldonya penuh, maksimal! 🎉" : "Saldo ini dipakai buat belanja di misi 6."}${hitung.bom ? ` Kena bom ${hitung.bom}×.` : ""}</p>`);
+    go.disabled = false;
+    if (lolos) { go.textContent = "Lanjut ke misi 4"; go.onclick = () => ke("hitung"); }
+    else { go.textContent = "Main ulang"; go.onclick = () => tangkap(); }
+    go.focus();
   };
   gambar();
   bersihkan = () => { cancelAnimationFrame(raf); document.removeEventListener("keydown", kunci); window.removeEventListener("resize", ukur); };
@@ -542,6 +576,7 @@ function tangkap() {
 
 /* ---------- 4. Hitung Cepat (salah = hukuman selfie) ---------- */
 const RONDE_HITUNG = 5;
+const MIN_KATA = 25;      /* minimal kata untuk hukuman pengganti (tanpa kamera) */
 const WAKTU_HITUNG = 30;   /* detik per soal */
 const acak = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const rand = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
@@ -655,17 +690,25 @@ function hukumanSelfie(alasan, selesai) {
     stop();
     ov.innerHTML = `<section class="card pop">
       <h2 id="sf-title" tabindex="-1">Hukuman pengganti</h2>
-      <p class="sub">Karena kamera nggak bisa, ganti hukumannya: tulis satu gombalan buat markas.</p>
-      <label class="lbl" for="gb">Gombalan kamu</label>
-      <textarea id="gb" placeholder="Tulis di sini"></textarea>
+      <p class="sub">Karena kamera nggak bisa, ganti hukumannya: ungkapin perasaan kamu ke markas, minimal ${MIN_KATA} kata.</p>
+      <label class="lbl" for="gb">Ungkapan perasaan kamu</label>
+      <textarea id="gb" placeholder="Tulis yang jujur dari hati" style="min-height:140px"></textarea>
+      <p class="note" id="gcount" aria-live="polite">0 / ${MIN_KATA} kata</p>
       <p class="err" id="gerr"></p>
-      <button class="btn block" id="gkirim">Kirim gombalan</button>
+      <button class="btn block" id="gkirim">Done</button>
     </section>`;
     document.getElementById("sf-title").focus();
-    const gb = document.getElementById("gb"); gb.oninput = () => document.getElementById("gerr").textContent = "";
+    const gb = document.getElementById("gb");
+    const jumlahKata = () => gb.value.trim().split(/\s+/).filter(Boolean).length;
+    gb.oninput = () => {
+      const n = jumlahKata();
+      document.getElementById("gcount").textContent = `${n} / ${MIN_KATA} kata`;
+      document.getElementById("gerr").textContent = "";
+    };
     document.getElementById("gkirim").onclick = () => {
-      if (!gb.value.trim()) { document.getElementById("gerr").textContent = "Satu kalimat aja, yang manis ya."; return; }
-      kirim("Hukuman (tanpa kamera)", `${alasan}\nGombalan: ${gb.value.trim()}`);
+      const n = jumlahKata();
+      if (n < MIN_KATA) { document.getElementById("gerr").textContent = `Masih ${n} kata. Tambah ${MIN_KATA - n} kata lagi ya.`; return; }
+      kirim("Hukuman (tanpa kamera)", `${alasan}\nUngkapan perasaan (${n} kata): ${gb.value.trim()}`);
       tutup();
     };
   };
@@ -738,7 +781,8 @@ let tabAktif = null;
 const UTAMA = ["cincin", "lm"], PELENGKAP = ["sepatu", "tas", "tumbler", "cardigan", "lain"];
 function hargaItem(c) { if (c.lain) return Number(c.harga) || 0; const p = cari(c.id); return p ? p.harga : 0; }
 function totalBelanja() { return S.cart.reduce((a, c) => a + hargaItem(c), 0) + S.lain.reduce((a, l) => a + (Number(l.harga) || 0), 0); }
-function sisaSaldo() { return SALDO - totalBelanja(); }
+function saldoBelanja() { return S.saldo || SALDO; }   /* hasil game Tangkap; versi lama tanpa game = 4 juta */
+function sisaSaldo() { return saldoBelanja() - totalBelanja(); }
 function utamaDiKeranjang() { return S.cart.find(c => UTAMA.includes((cari(c.id) || {}).kategori)); }
 function jumlahPelengkap() { return S.cart.filter(c => PELENGKAP.includes((cari(c.id) || {}).kategori)).length + S.lain.length; }
 
@@ -754,7 +798,7 @@ function toko() {
     ${progres("toko")}
     <span class="tag">Misi 6 dari 7</span>
     <h2>Belanja agen</h2>
-    <p class="sub">Hadiah misi buat kamu: saldo belanja. Pilih sendiri ya, asal saldonya cukup.</p>
+    <p class="sub">Ini saldo hasil tangkapanmu di misi 3. Pilih sendiri ya, asal saldonya cukup.</p>
     <div class="saldo-box"><span>Sisa saldo</span><b>${rp(sisaSaldo())}</b></div>
     <div class="steps" aria-label="Tahap belanja">
       <span class="${tahap === 1 ? "on" : ""}">1. Kado utama (wajib 1)</span>
@@ -977,7 +1021,7 @@ function checkout() {
 function laporanCheckout() {
   const L = [];
   const u = utamaDiKeranjang(), pu = u && cari(u.id);
-  L.push(`Saldo: ${rp(SALDO)}`);
+  L.push(`Saldo (hasil game Tangkap): ${rp(saldoBelanja())}`);
   if (pu) L.push(`\nKADO UTAMA: ${KATEGORI[pu.kategori]} ${pu.merek} ${pu.model}${u.warna ? ", " + u.warna : ""}: ${rp(pu.harga)}\n  ${pu.url}`);
   if (pu && pu.kategori === "cincin") L.push(S.cincin && S.cincin.diameter ? `  Ukuran: diameter dalam ${S.cincin.diameter} mm (keliling ${S.cincin.keliling} mm)` : `  Ukuran: ${S.cincin ? (S.cincin.jari || S.cincin.metode) : "belum diukur"}`);
   let n = 1;
