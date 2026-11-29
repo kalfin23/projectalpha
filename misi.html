@@ -72,7 +72,16 @@
   .row > * { flex: 1; }
   .err { color: var(--warn); font-size: .9rem; min-height: 20px; margin-top: 8px; }
 
-  label.lbl { display: block; font-weight: 600; font-size: .95rem; margin: 16px 0 8px; }
+  .lbl { display: block; font-weight: 600; font-size: .95rem; margin: 16px 0 8px; }
+  .sendiri { margin-top: 18px; padding: 14px; border: 2px dashed var(--blush); border-radius: 14px; }
+  .sendiri h3 { margin: 0 0 4px; font-size: 1.02rem; }
+  .dinner-list { display: grid; gap: 10px; }
+  .dinner { display: flex; gap: 12px; align-items: flex-start; text-align: left; width: 100%; min-height: 44px; padding: 12px; border: 2px solid var(--blush); border-radius: 14px; background: #fff; color: inherit; font: inherit; cursor: pointer; }
+  .dinner[aria-pressed="true"] { border-color: var(--rose); background: var(--blush); }
+  .dinner .de { font-size: 1.6rem; line-height: 1; flex: none; }
+  .dinner .dt { display: flex; flex-direction: column; gap: 2px; font-size: .9rem; }
+  .dinner .dt b { font-size: 1rem; }
+  .dinner .dh { color: var(--rose); font-weight: 600; }
   input[type=text], input[type=url], input[type=number], select, textarea {
     width: 100%; min-height: 48px; padding: 12px 14px;
     border: 2px solid var(--blush-line); border-radius: 14px; background: #fff;
@@ -221,7 +230,7 @@ const SALDO_MAKS = SALDO;     /* batas atas = 4 juta */
 const BENDA = [
   { e: "💍", k: "cincin", v: 300000 }, { e: "🪙", k: "lm", v: 300000 }, { e: "👟", k: "sepatu", v: 200000 },
   { e: "👜", k: "tas", v: 200000 }, { e: "🥤", k: "tumbler", v: 150000 }, { e: "🧥", k: "cardigan", v: 150000 },
-  { e: "💣", k: "bom", v: -500000 }, { e: "💣", k: "bom", v: -500000 }, { e: "💣", k: "bom", v: -500000 },
+  { e: "💣", k: "bom", v: -1000000 }, { e: "💣", k: "bom", v: -1000000 }, { e: "💣", k: "bom", v: -1000000 },
 ];
 
 const KATEGORI = {
@@ -255,6 +264,7 @@ function stateAwal() {
     dilirik: [],
     cincin: null,      /* {metode, diameter, keliling, jari} */
     wish: "",
+    dinner: null,      /* {id, lain, catatan} */
     laporan: [],       /* catatan tiap misi, dikirim sekali di akhir */
     foto: [],          /* foto hukuman (data URL), ikut sebagai lampiran di akhir */
     selesai: false,
@@ -333,8 +343,18 @@ async function kirimAntrian() {
 const $app = document.getElementById("app");
 const rp = n => (n < 0 ? "−Rp " : "Rp ") + Math.abs(Math.round(n)).toLocaleString("id-ID");
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const cari = id => PRODUK.find(p => p.id === id);
-const URUTAN = ["intro", "kartu", "iniitu", "tangkap", "hitung", "gosok", "toko", "checkout", "wish", "end"];
+const ID_SENDIRI = "cincin-sendiri";
+/* Cincin pilihan sendiri disimpan di keranjang sebagai {id: ID_SENDIRI, nama, beli, link, toko, harga}
+   lalu diperlakukan seperti produk katalog lewat cari(). */
+const cari = id => {
+  if (id === ID_SENDIRI) {
+    const c = S.cart.find(x => x.id === ID_SENDIRI); if (!c) return undefined;
+    return { id, kategori: "cincin", merek: "Pilihan sendiri", model: c.nama, harga: c.harga, ikon: "💍",
+      url: c.beli === "offline" ? `Beli offline di ${c.toko}` : c.link };
+  }
+  return PRODUK.find(p => p.id === id);
+};
+const URUTAN = ["intro", "kartu", "iniitu", "tangkap", "hitung", "gosok", "toko", "checkout", "wish", "dinner", "end"];
 function progres(stage) {
   const i = URUTAN.indexOf(stage);
   return `<div class="progress" aria-hidden="true"><i style="width:${Math.round(i / (URUTAN.length - 1) * 100)}%"></i></div>`;
@@ -353,7 +373,7 @@ let bersihkan = null;   /* hentikan timer/game dari stage sebelumnya */
 function render() {
   if (bersihkan) { bersihkan(); bersihkan = null; }
   document.getElementById("cartbar").hidden = true;
-  const f = { intro, kartu, iniitu, tangkap, hitung, gosok, toko, checkout, wish, end }[S.stage] || intro;
+  const f = { intro, kartu, iniitu, tangkap, hitung, gosok, toko, checkout, wish, dinner, end }[S.stage] || intro;
   f();
   fokusJudul();
 }
@@ -364,7 +384,7 @@ function intro() {
   <section class="card pop center">
     <div style="font-size:2.6rem" aria-hidden="true">🎁🌷</div>
     <h1>Misi Rahasia</h1>
-    <p class="sub">Halo Agen ${esc(NAMA)}. Markas punya 7 misi kecil buat kamu.<br>Selesaikan semuanya, ada saldo belanja yang nunggu di akhir.</p>
+    <p class="sub">Halo Agen ${esc(NAMA)}. Markas punya 8 misi kecil buat kamu.<br>Selesaikan semuanya, ada saldo belanja yang nunggu di akhir.</p>
     <button class="btn" id="mulai">Mulai misi</button>
   </section>`;
   document.getElementById("mulai").onclick = () => ke("kartu");
@@ -376,7 +396,7 @@ function kartu() {
   $app.innerHTML = `
   <section class="card pop">
     ${progres("kartu")}
-    <span class="tag">Misi 1 dari 7</span>
+    <span class="tag">Misi 1 dari 8</span>
     <h2>Bikin kartu agenmu</h2>
     <p class="sub">Markas perlu data seragam buat kamu.</p>
 
@@ -407,7 +427,7 @@ function kartu() {
   sp.onchange = () => { k.sepatu = sp.value || null; save(); document.getElementById("err").textContent = ""; };
   document.getElementById("next").onclick = () => {
     if (!k.warna || !k.baju || !k.sepatu) { document.getElementById("err").textContent = "Lengkapi warna, ukuran baju, dan ukuran sepatu dulu ya."; return; }
-    kirim("1/7 Kartu Petualang", `Warna favorit: ${k.warna}\nUkuran baju: ${k.baju}\nUkuran sepatu: ${k.sepatu}`);
+    kirim("1/8 Kartu Petualang", `Warna favorit: ${k.warna}\nUkuran baju: ${k.baju}\nUkuran sepatu: ${k.sepatu}`);
     ke("iniitu");
   };
 }
@@ -420,7 +440,7 @@ function iniitu() {
   $app.innerHTML = `
   <section class="card pop">
     ${progres("iniitu")}
-    <span class="tag">Misi 2 dari 7 · ${i + 1}/${PERTANYAAN.length}</span>
+    <span class="tag">Misi 2 dari 8 · ${i + 1}/${PERTANYAAN.length}</span>
     <h2>Pilih cepat, jangan kelamaan mikir</h2>
     <div class="timer" aria-hidden="true"><i id="bar"></i></div>
     <div class="duel">
@@ -459,7 +479,7 @@ function skorIniItu() {
 }
 function selesaiIniItu() {
   const sk = skorIniItu();
-  kirim("2/7 Ini atau Itu",
+  kirim("2/8 Ini atau Itu",
     S.iniitu.map(r => `${r.a} vs ${r.b}  =>  ${r.pilih}`).join("\n") +
     `\n\nKecenderungan: Cincin ${sk.cincin} poin, LM ${sk.lm} poin`);
   ke("tangkap");
@@ -470,10 +490,10 @@ function tangkap() {
   $app.innerHTML = `
   <section class="card pop">
     ${progres("tangkap")}
-    <span class="tag">Misi 3 dari 7</span>
+    <span class="tag">Misi 3 dari 8</span>
     <h2>Tangkap saldo belanja</h2>
     <p class="sub">Geser keranjang (jari, mouse, atau tombol panah). Setiap barang yang ditangkap nambah saldo belanja buat misi 6. Awas 💣, saldonya berkurang!</p>
-    <p class="note" style="margin:-8px 0 12px">💍🪙 +300rb · 👟👜 +200rb · 🥤🧥 +150rb · 💣 −500rb · maksimal ${rp(SALDO_MAKS)}</p>
+    <p class="note" style="margin:-8px 0 12px">💍🪙 +300rb · 👟👜 +200rb · 🥤🧥 +150rb · 💣 −1 juta · maksimal ${rp(SALDO_MAKS)}</p>
     <div class="hud"><span>Saldo: <b id="skor" style="color:var(--rose)">${rp(SALDO_AWAL)}</b></span><span id="waktu">${DURASI_TANGKAP} detik</span></div>
     <div class="game-wrap"><canvas id="catch" aria-label="Area permainan tangkap barang" role="img"></canvas></div>
     <div class="row" style="margin-top:14px">
@@ -484,10 +504,10 @@ function tangkap() {
   let W, H, dpr;
   const ukur = () => { dpr = window.devicePixelRatio || 1; W = cv.clientWidth; H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); };
   ukur();
-  const basket = { x: W / 2, w: 64 };
+  const basket = { x: W / 2, w: 56 };
   let items = [], jalan = false, raf, mulai, spawnT = 0, last;
   const hitung = {}; let saldo = SALDO_AWAL, efek = [];
-  const singkat = n => (n < 0 ? "−" : "+") + "Rp" + Math.abs(n / 1000) + "rb";
+  const singkat = n => (n < 0 ? "−" : "+") + "Rp" + (Math.abs(n) >= 1e6 ? Math.abs(n / 1e6) + "jt" : Math.abs(n / 1000) + "rb");
   const gambar = () => {
     ctx.clearRect(0, 0, W, H);
     ctx.font = "30px 'Segoe UI Emoji', 'Apple Color Emoji', sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
@@ -506,12 +526,12 @@ function tangkap() {
     const sisa = Math.max(0, DURASI_TANGKAP - (t - mulai) / 1000);
     document.getElementById("waktu").textContent = Math.ceil(sisa) + " detik";
     spawnT -= dt;
-    /* makin lama makin cepat: kecepatan naik sampai 1,8x, jeda muncul turun dari 0,55 ke 0,3 detik */
+    /* makin lama makin cepat: kecepatan naik sampai 2x, jeda muncul turun dari 0,5 ke 0,26 detik */
     const lv = 1 - sisa / DURASI_TANGKAP;
     if (spawnT <= 0) {
       const b = BENDA[Math.floor(Math.random() * BENDA.length)];
-      items.push({ ...b, x: 24 + Math.random() * (W - 48), y: -20, speed: (150 + Math.random() * 110) * (1 + lv * 0.8), vx: Math.random() < 0.35 ? (Math.random() - 0.5) * 140 : 0 });
-      spawnT = 0.55 - lv * 0.25;
+      items.push({ ...b, x: 24 + Math.random() * (W - 48), y: -20, speed: (170 + Math.random() * 120) * (1 + lv), vx: Math.random() < 0.45 ? (Math.random() - 0.5) * 170 : 0 });
+      spawnT = 0.5 - lv * 0.24;
     }
     items.forEach(it => {
       it.y += it.speed * dt; it.x += it.vx * dt;
@@ -556,7 +576,7 @@ function tangkap() {
     S.tangkapCoba = (S.tangkapCoba || 0) + 1;
     S.tangkap = hitung; S.saldo = saldo; save();
     const urut = Object.entries(hitung).filter(([k]) => k !== "bom").sort((a, b) => b[1] - a[1]);
-    kirim("3/7 Tangkap Saldo",
+    kirim("3/8 Tangkap Saldo",
       `Percobaan ke-${S.tangkapCoba}: saldo ${rp(saldo)}${lolos ? "" : " (kurang, main ulang)"} (modal awal ${rp(SALDO_AWAL)}, maksimal ${rp(SALDO_MAKS)})\n` +
       (urut.length ? urut.map(([k, n]) => `${KATEGORI[k] || k}: ${n}`).join("\n") : "Tidak ada barang yang ditangkap") +
       `\n💣 Bom tertangkap: ${hitung.bom || 0}`);
@@ -593,14 +613,14 @@ function hitung() {
   const h = S.hitung, i = h.hasil.length;
   if (i >= RONDE_HITUNG) {
     const benar = h.hasil.filter(r => r.benar).length;
-    kirim("4/7 Hitung Cepat", `Benar ${benar} dari ${RONDE_HITUNG}\nFoto hukuman: ${h.foto}\n\n` + h.hasil.map((r, k) => `${k + 1}. ${r.tanya} Jawab: ${r.jawab} (benar: ${r.kunci})`).join("\n"));
+    kirim("4/8 Hitung Cepat", `Benar ${benar} dari ${RONDE_HITUNG}\nFoto hukuman: ${h.foto}\n\n` + h.hasil.map((r, k) => `${k + 1}. ${r.tanya} Jawab: ${r.jawab} (benar: ${r.kunci})`).join("\n"));
     return ke("gosok");
   }
   const s = buatSoal();
   $app.innerHTML = `
   <section class="card pop">
     ${progres("hitung")}
-    <span class="tag">Misi 4 dari 7 · soal ${i + 1}/${RONDE_HITUNG}</span>
+    <span class="tag">Misi 4 dari 8 · soal ${i + 1}/${RONDE_HITUNG}</span>
     <h2>Hitung cepat</h2>
     <p class="sub">Salah jawab atau kehabisan waktu? Hukumannya selfie yang dikirim ke markas 📸</p>
     <div class="timer" aria-hidden="true"><i id="bar"></i></div>
@@ -720,7 +740,7 @@ function gosok() {
   $app.innerHTML = `
   <section class="card pop">
     ${progres("gosok")}
-    <span class="tag">Misi 5 dari 7</span>
+    <span class="tag">Misi 5 dari 8</span>
     <h2>Kartu gosok rahasia</h2>
     <p class="sub">Gosok kartunya sampai bersih buat lihat pertanyaannya, lalu jawab jujur.</p>
 
@@ -771,7 +791,7 @@ function gosok() {
   document.getElementById("next").onclick = () => {
     if (g1.disabled || g2.disabled) { document.getElementById("err").textContent = "Gosok dua kartunya sampai bersih dulu ya."; return; }
     if (!g1.value.trim() || !g2.value.trim()) { document.getElementById("err").textContent = "Dua-duanya diisi dulu ya, boleh singkat."; return; }
-    kirim("5/7 Kartu Gosok", `Uang kaget 5 juta buat: ${g1.value.trim()}\nAksesoris sehari-hari: ${g2.value.trim()}`);
+    kirim("5/8 Kartu Gosok", `Uang kaget 5 juta buat: ${g1.value.trim()}\nAksesoris sehari-hari: ${g2.value.trim()}`);
     ke("toko");
   };
 }
@@ -796,7 +816,7 @@ function toko() {
   $app.innerHTML = `
   <section class="card wide pop">
     ${progres("toko")}
-    <span class="tag">Misi 6 dari 7</span>
+    <span class="tag">Misi 6 dari 8</span>
     <h2>Belanja agen</h2>
     <p class="sub">Ini saldo hasil tangkapanmu di misi 3. Pilih sendiri ya, asal saldonya cukup.</p>
     <div class="saldo-box"><span>Sisa saldo</span><b>${rp(sisaSaldo())}</b></div>
@@ -826,10 +846,73 @@ function isiTab() {
   if (tabAktif === "lain") return formLain(el);
   const list = PRODUK.filter(p => p.kategori === tabAktif && p.tersedia !== false).sort((a, b) => a.harga - b.harga);
   el.innerHTML = `<div class="grid">${list.map(kartuProduk).join("")}</div>
-    ${tabAktif === "cincin" ? `<p class="note" style="margin-top:10px">Harga cincin adalah harga mulai dari. Ukuran jarimu nanti diukur sebentar.</p>` : ""}
+    ${tabAktif === "cincin" ? `<p class="note" style="margin-top:10px">Harga cincin adalah harga mulai dari. Ukuran jarimu nanti diukur sebentar.</p><div id="sendiri"></div>` : ""}
     ${tabAktif === "lm" ? `<p class="note" style="margin-top:10px">Harga emas berubah setiap hari. Ini harga tanggal ${esc(KATALOG.diambil)}.</p>` : ""}
     ${PELENGKAP.includes(tabAktif) ? `<p class="note" style="margin-top:10px">Nggak ada yang cocok? Buka tab ${KATEGORI.lain} dan tulis sendiri.</p>` : ""}`;
   el.querySelectorAll("[data-add]").forEach(b => b.onclick = () => tambah(b.dataset.add));
+  if (tabAktif === "cincin") formCincinSendiri(document.getElementById("sendiri"));
+}
+
+/* Cincin yang tidak ada di katalog: tulis sendiri, beli online (link) atau offline (toko), plus budget. */
+function formCincinSendiri(el) {
+  const ada = S.cart.find(c => c.id === ID_SENDIRI);
+  if (ada) {
+    el.innerHTML = `<div class="li" style="margin-top:12px"><div class="ph" aria-hidden="true">💍</div><div class="t"><b>${esc(ada.nama)}</b><br>Budget ${rp(ada.harga)}<br><span class="note">${esc(cari(ID_SENDIRI).url)}</span></div><button class="btn ghost" style="min-height:44px;padding:6px 14px" id="hapusSendiri">Hapus</button></div>`;
+    document.getElementById("hapusSendiri").onclick = () => { S.cart = S.cart.filter(c => c.id !== ID_SENDIRI); S.cincin = null; save(); toko(); };
+    return;
+  }
+  if (utamaDiKeranjang()) { el.innerHTML = ""; return; }
+  let beli = "online";
+  const sisa = sisaSaldo();
+  const budgetCepat = [1000000, 1500000, 2000000, 3000000].filter(v => v <= sisa);
+  el.innerHTML = `
+    <div class="sendiri">
+      <h3>Nggak ada yang cocok? Tulis cincin pilihanmu</h3>
+      <label class="lbl" for="cn">Cincin yang kamu mau</label>
+      <input type="text" id="cn" placeholder="Cincin emas putih model solitaire">
+      <span class="lbl" id="cb-l">Belinya di mana?</span>
+      <div class="chips" role="group" aria-labelledby="cb-l">
+        <button class="chip" data-beli="online" aria-pressed="true">🛒 Online</button>
+        <button class="chip" data-beli="offline" aria-pressed="false">🏬 Toko offline</button>
+      </div>
+      <div id="cb-online">
+        <label class="lbl" for="cl">Link cincinnya</label>
+        <input type="url" id="cl" placeholder="https://...">
+      </div>
+      <div id="cb-offline" hidden>
+        <label class="lbl" for="ct">Nama toko dan lokasinya</label>
+        <input type="text" id="ct" placeholder="Toko emas di mal dekat rumah">
+      </div>
+      <label class="lbl" for="ch">Budget-nya (rupiah)</label>
+      <div class="chips" style="margin-bottom:8px">${budgetCepat.map(v => `<button class="chip" data-budget="${v}" aria-pressed="false">${rp(v)}</button>`).join("")}</div>
+      <input type="number" id="ch" inputmode="numeric" min="0" step="50000" placeholder="Atau ketik sendiri, maks ${rp(Math.max(0, sisa))}">
+      <p class="err" id="cerr"></p>
+      <button class="btn block" id="csimpan">Jadikan kado utama</button>
+    </div>`;
+  const err = document.getElementById("cerr"), h = document.getElementById("ch");
+  el.querySelectorAll("input").forEach(i => i.addEventListener("input", () => err.textContent = ""));
+  el.querySelectorAll("[data-beli]").forEach(b => b.onclick = () => {
+    beli = b.dataset.beli;
+    el.querySelectorAll("[data-beli]").forEach(x => x.setAttribute("aria-pressed", x === b));
+    document.getElementById("cb-online").hidden = beli !== "online";
+    document.getElementById("cb-offline").hidden = beli !== "offline";
+  });
+  const tandaiBudget = () => el.querySelectorAll("[data-budget]").forEach(x => x.setAttribute("aria-pressed", String(+x.dataset.budget === +h.value)));
+  el.querySelectorAll("[data-budget]").forEach(b => b.onclick = () => { h.value = b.dataset.budget; err.textContent = ""; tandaiBudget(); });
+  h.addEventListener("input", tandaiBudget);
+  document.getElementById("csimpan").onclick = () => {
+    const nama = document.getElementById("cn").value.trim();
+    const link = document.getElementById("cl").value.trim(), tokoNama = document.getElementById("ct").value.trim();
+    const harga = Math.round(Number(h.value));
+    if (!nama) return err.textContent = "Tulis dulu cincin yang kamu mau.";
+    if (beli === "online" && !/^https?:\/\//i.test(link)) return err.textContent = "Tempel link-nya ya (diawali http:// atau https://).";
+    if (beli === "offline" && !tokoNama) return err.textContent = "Tulis nama toko atau lokasinya.";
+    if (!harga || harga <= 0) return err.textContent = "Pilih atau isi budget-nya.";
+    if (harga > sisaSaldo()) { S.dilirik.push({ id: ID_SENDIRI, nama: "Cincin pilihan sendiri: " + nama, harga, alasan: "saldo kurang", link: beli === "online" ? link : tokoNama }); save(); return err.textContent = "Budget-nya melebihi sisa saldo " + rp(sisaSaldo()) + "."; }
+    const item = { id: ID_SENDIRI, nama, beli, link: beli === "online" ? link : "", toko: beli === "offline" ? tokoNama : "", harga, warna: "", ukuran: "" };
+    S.cart.push(item); save();
+    bukaLab(item);
+  };
 }
 
 function kartuProduk(p) {
@@ -839,7 +922,7 @@ function kartuProduk(p) {
   const warna = (p.warna || []).filter(Boolean);
   const ukur = p.kategori === "sepatu" ? UKURAN_SEPATU : p.kategori === "cardigan" ? UKURAN_BAJU : null;
   const defUkur = p.kategori === "sepatu" ? S.kartu.sepatu : S.kartu.baju;
-  const img = p.gambar ? `<img src="${esc(p.gambar)}" alt="${esc(p.merek + " " + p.model)}" width="400" height="400" loading="lazy">` : `<div class="ph" aria-hidden="true">🪙</div>`;
+  const img = p.gambar ? `<img src="${esc(p.gambar)}" alt="${esc(p.merek + " " + p.model)}" width="400" height="400" loading="lazy">` : `<div class="ph" aria-hidden="true">${p.ikon || "🪙"}</div>`;
   let label = "Masukkan keranjang", cls = "";
   if (di) { label = "Hapus dari keranjang"; cls = "remove"; }
   else if (kurang) { label = "Saldo kurang"; cls = "short"; }
@@ -995,14 +1078,14 @@ function bukaLab(item) {
 /* ---------- Checkout ---------- */
 function barisItem(c) {
   const p = cari(c.id);
-  const img = p.gambar ? `<img src="${esc(p.gambar)}" alt="" width="64" height="64">` : `<div class="ph" aria-hidden="true">🪙</div>`;
+  const img = p.gambar ? `<img src="${esc(p.gambar)}" alt="" width="64" height="64">` : `<div class="ph" aria-hidden="true">${p.ikon || "🪙"}</div>`;
   return `<div class="li">${img}<div class="t"><b>${esc(p.merek)}</b> ${esc(p.model)}<br>${[c.warna, c.ukuran && "Ukuran " + c.ukuran].filter(Boolean).map(esc).join(" · ")}<br><b>${rp(p.harga)}</b></div></div>`;
 }
 function checkout() {
   $app.innerHTML = `
   <section class="card pop">
     ${progres("checkout")}
-    <span class="tag">Misi 6 dari 7 · checkout</span>
+    <span class="tag">Misi 6 dari 8 · checkout</span>
     <h2>Cek pesananmu</h2>
     <div class="list">
       ${S.cart.map(barisItem).join("")}
@@ -1016,13 +1099,13 @@ function checkout() {
     </div>
   </section>`;
   document.getElementById("back").onclick = () => ke("toko");
-  document.getElementById("pay").onclick = () => { kirim("6/7 CHECKOUT", laporanCheckout()); ke("wish"); };
+  document.getElementById("pay").onclick = () => { kirim("6/8 CHECKOUT", laporanCheckout()); ke("wish"); };
 }
 function laporanCheckout() {
   const L = [];
   const u = utamaDiKeranjang(), pu = u && cari(u.id);
   L.push(`Saldo (hasil game Tangkap): ${rp(saldoBelanja())}`);
-  if (pu) L.push(`\nKADO UTAMA: ${KATEGORI[pu.kategori]} ${pu.merek} ${pu.model}${u.warna ? ", " + u.warna : ""}: ${rp(pu.harga)}\n  ${pu.url}`);
+  if (pu) L.push(`\nKADO UTAMA: ${KATEGORI[pu.kategori]} ${pu.merek} ${pu.model}${u.warna ? ", " + u.warna : ""}: ${rp(pu.harga)}${u.id === ID_SENDIRI ? " (budget yang dia isi)" : ""}\n  ${u.id === ID_SENDIRI ? (u.beli === "offline" ? "Beli OFFLINE di: " + u.toko : "Beli ONLINE: " + u.link) : pu.url}`);
   if (pu && pu.kategori === "cincin") L.push(S.cincin && S.cincin.diameter ? `  Ukuran: diameter dalam ${S.cincin.diameter} mm (keliling ${S.cincin.keliling} mm)` : `  Ukuran: ${S.cincin ? (S.cincin.jari || S.cincin.metode) : "belum diukur"}`);
   let n = 1;
   S.cart.filter(c => c !== u).forEach(c => { const p = cari(c.id); L.push(`\nPELENGKAP ${n++}: ${KATEGORI[p.kategori]} ${p.merek} ${p.model}${c.warna ? ", " + c.warna : ""}${c.ukuran ? ", ukuran " + c.ukuran : ""}: ${rp(p.harga)}\n  ${p.url}`); });
@@ -1038,9 +1121,9 @@ function wish() {
   $app.innerHTML = `
   <section class="card pop">
     ${progres("wish")}
-    <span class="tag">Misi 7 dari 7</span>
+    <span class="tag">Misi 7 dari 8</span>
     <h2>Toples harapan 🫙</h2>
-    <p class="sub">Misi terakhir. Tulis satu harapan kamu buat tahun ini.</p>
+    <p class="sub">Tulis satu harapan kamu buat tahun ini.</p>
     <label class="lbl" for="w">Harapanku</label>
     <textarea id="w" placeholder="Tulis di sini">${esc(S.wish)}</textarea>
     <p class="err" id="err"></p>
@@ -1050,8 +1133,67 @@ function wish() {
   w.oninput = () => { S.wish = w.value; save(); document.getElementById("err").textContent = ""; };
   document.getElementById("next").onclick = () => {
     if (!w.value.trim()) { document.getElementById("err").textContent = "Satu harapan aja, boleh pendek."; return; }
+    kirim("7/8 Toples Harapan", `Harapan: ${w.value.trim()}`);
+    ke("dinner");
+  };
+}
+
+/* ---------- 8. Pilih tempat dinner ----------
+   Referensi: Harper's Bazaar Indonesia (Juli 2026), Liputan6 (2026), Restaurants for Kings (2026).
+   Harga = perkiraan per orang dari artikel tersebut; cek ulang & reservasi sebelum datang. */
+const DINNER = [
+  { id: "henshin", e: "🌃", nama: "Henshin", lokasi: "The Westin Jakarta lt. 67–69, Kuningan", masakan: "Nikkei (Jepang–Peru)", suasana: "Rooftop tertinggi di Jakarta, kaca penuh pemandangan kota", harga: "± Rp700 rb–1,2 jt/orang" },
+  { id: "skye", e: "🌆", nama: "SKYE", lokasi: "Menara BCA lt. 56, Thamrin", masakan: "Internasional modern", suasana: "Semi-outdoor, lampu kota & sunset", harga: "± Rp500 rb–1,2 jt/orang" },
+  { id: "lara", e: "🕯️", nama: "Lara Djonggrang", lokasi: "Jl. Teuku Cik Ditiro, Menteng", masakan: "Indonesia heritage", suasana: "Rumah antik penuh lilin, temaram & misterius", harga: "Cek langsung" },
+  { id: "alto", e: "🍝", nama: "Alto Restaurant & Bar", lokasi: "Four Seasons Jakarta lt. 20, Kuningan", masakan: "Italia", suasana: "Jendela besar ke skyline, teras sunset", harga: "± Rp900 rb–1,8 jt/orang" },
+  { id: "amuz", e: "🥂", nama: "AMUZ Gourmet", lokasi: "The Energy Building, SCBD", masakan: "Prancis", suasana: "Intim, elegan ala Paris, ada wine cellar", harga: "± Rp750 rb–1,5 jt/orang" },
+  { id: "sofia", e: "✨", nama: "Sofia at The Gunawarman", lokasi: "Jl. Gunawarman, Kebayoran Baru", masakan: "Eropa", suasana: "Klasik mewah, lampu redup, kadang live music", harga: "Menengah ke atas" },
+  { id: "cloud", e: "☁️", nama: "Cloud Lounge & Dining", lokasi: "The Plaza lt. 49, Thamrin", masakan: "Western / Mediterania", suasana: "Panorama kota hampir 360°, area outdoor", harga: "± Rp500 rb–1 jt/orang" },
+  { id: "oku", e: "🍣", nama: "OKU Jakarta", lokasi: "Hotel Indonesia Kempinski, Thamrin", masakan: "Jepang", suasana: "Tenang, minimalis, lampu temaram & jazz", harga: "± Rp600 rb–1,5 jt/orang" },
+  { id: "hause", e: "🌿", nama: "Hause Rooftop", lokasi: "MD Place, Setiabudi", masakan: "Pasta, pizza, steak", suasana: "Taman rooftop tersembunyi, santai", harga: "± Rp300–600 rb/orang" },
+  { id: "bunga", e: "🌷", nama: "Bunga Rampai", lokasi: "Jl. Teuku Cik Ditiro, Menteng", masakan: "Indonesia modern", suasana: "Rumah kolonial, ruang kaca & taman", harga: "Kelas premium" },
+  { id: "gondola", e: "🚡", nama: "Sky Dining Gondola Ancol", lokasi: "Taman Impian Jaya Ancol", masakan: "Set menu berdua", suasana: "Makan di kabin gondola privat sambil sunset", harga: "Paket, cek langsung" },
+  { id: "batavia", e: "🎷", nama: "Cafe Batavia", lokasi: "Kota Tua", masakan: "Indonesia & Western", suasana: "Interior antik, view Taman Fatahillah, live music", harga: "± Rp100–200 rb/orang" },
+];
+function dinner() {
+  let pilih = S.dinner && S.dinner.id || null;
+  $app.innerHTML = `
+  <section class="card wide pop">
+    ${progres("dinner")}
+    <span class="tag">Misi 8 dari 8 · terakhir</span>
+    <h2>Mau dinner di mana? 🍷</h2>
+    <p class="sub">Kencan spesial ulang tahunmu. Pilih satu tempat yang paling bikin kamu pengen.</p>
+    <div class="dinner-list">
+      ${DINNER.map(d => `<button class="dinner" data-d="${d.id}" aria-pressed="${d.id === pilih}">
+        <span class="de" aria-hidden="true">${d.e}</span>
+        <span class="dt"><b>${esc(d.nama)}</b><span>${esc(d.lokasi)}</span><span>${esc(d.masakan)} · ${esc(d.suasana)}</span><span class="dh">${esc(d.harga)}</span></span>
+      </button>`).join("")}
+      <button class="dinner" data-d="lain" aria-pressed="${pilih === "lain"}"><span class="de" aria-hidden="true">✍️</span><span class="dt"><b>Tempat lain</b><span>Punya tempat impian sendiri? Tulis di bawah.</span></span></button>
+    </div>
+    <div id="dlain" ${pilih === "lain" ? "" : "hidden"}>
+      <label class="lbl" for="dln">Nama tempat & lokasinya</label>
+      <input type="text" id="dln" value="${esc(S.dinner && S.dinner.lain || "")}" placeholder="Restoran di ...">
+    </div>
+    <label class="lbl" for="dcat">Ada request? (opsional)</label>
+    <input type="text" id="dcat" value="${esc(S.dinner && S.dinner.catatan || "")}" placeholder="Mau pas sunset, dress code, dll">
+    <p class="err" id="derr"></p>
+    <button class="btn block" id="dok" style="margin-top:12px">Kunci pilihan & selesaikan misi</button>
+  </section>`;
+  const err = document.getElementById("derr");
+  $app.querySelectorAll("[data-d]").forEach(b => b.onclick = () => {
+    pilih = b.dataset.d; err.textContent = "";
+    $app.querySelectorAll("[data-d]").forEach(x => x.setAttribute("aria-pressed", x === b));
+    document.getElementById("dlain").hidden = pilih !== "lain";
+    if (pilih === "lain") document.getElementById("dln").focus();
+  });
+  document.getElementById("dok").onclick = () => {
+    if (!pilih) return err.textContent = "Pilih satu tempat dulu ya.";
+    const lain = document.getElementById("dln").value.trim(), catatan = document.getElementById("dcat").value.trim();
+    if (pilih === "lain" && !lain) return err.textContent = "Tulis nama tempatnya.";
+    S.dinner = { id: pilih, lain, catatan };
+    const d = DINNER.find(x => x.id === pilih);
+    kirim("8/8 Dinner Ulang Tahun", (d ? `Pilihan: ${d.nama}\nLokasi: ${d.lokasi}\nMasakan: ${d.masakan}\nPerkiraan harga: ${d.harga}` : `Pilihan sendiri: ${lain}`) + (catatan ? `\nRequest: ${catatan}` : ""));
     S.selesai = true;
-    kirim("7/7 Toples Harapan", `Harapan: ${w.value.trim()}`);
     kirimFinal();
     ke("end");
   };
