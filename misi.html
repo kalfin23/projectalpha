@@ -1,0 +1,1043 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Misi Rahasia 🎁</title>
+<link rel="shortcut icon" href="images/gift.png" type="image/x-icon">
+<!--
+  DESIGN READ
+  ENERGY 2 · RHYTHM 2 · MOTION 2
+  Palet mengikuti games.html (pink rose) supaya terasa satu situs. Motif khas: kelopak bunga.
+  Gerakan hanya di stage game dan ending; semua mati di prefers-reduced-motion.
+-->
+<style>
+  :root {
+    --rose: #d81b60;
+    --rose-soft: #f06292;
+    --blush: #fce4ec;
+    --blush-line: #f8bbd0;
+    --ink: #4a2331;
+    --ink-soft: #7a4a5c;
+    --paper: #ffffff;
+    --bg: #fff0f5;
+    --ok: #2e7d32;
+    --warn: #b71c1c;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--ink);
+    padding: 16px 16px 120px;
+    overflow-x: hidden;
+  }
+  button, input, select, textarea { font-family: inherit; font-size: 1rem; color: inherit; }
+  button { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  :focus-visible { outline: 3px solid var(--rose); outline-offset: 2px; }
+  h1[tabindex="-1"]:focus, h2[tabindex="-1"]:focus { outline: none; }
+  img { display: block; max-width: 100%; }
+
+  .card {
+    background: var(--paper);
+    border-radius: 24px;
+    box-shadow: 0 12px 40px rgba(216,27,96,.12);
+    max-width: 520px; margin: 0 auto;
+    padding: 28px 22px;
+  }
+  .card.wide { max-width: 760px; }
+  h1 { color: var(--rose); font-size: 1.5rem; margin-bottom: 8px; text-align: center; }
+  h2 { color: var(--rose); font-size: 1.2rem; margin-bottom: 6px; }
+  .sub { color: var(--ink-soft); font-size: .95rem; margin-bottom: 18px; line-height: 1.6; }
+  .center { text-align: center; }
+  .tag { font-size: .8rem; color: var(--rose); font-weight: 600; margin-bottom: 6px; display: block; }
+  .progress { height: 8px; background: var(--blush); border-radius: 99px; margin-bottom: 18px; overflow: hidden; }
+  .progress i { display: block; height: 100%; background: var(--rose); width: 0; transition: width .4s; }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    min-height: 48px; padding: 12px 28px;
+    background: var(--rose); color: #fff; border: none; border-radius: 99px;
+    font-weight: 600;
+  }
+  .btn:hover { background: #ad1457; }
+  .btn:disabled { background: #e0a5bb; }
+  .btn.ghost { background: transparent; color: var(--rose); border: 2px solid var(--blush-line); }
+  .btn.ghost:hover { border-color: var(--rose); background: var(--blush); }
+  .btn.block { width: 100%; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .row > * { flex: 1; }
+  .err { color: var(--warn); font-size: .9rem; min-height: 20px; margin-top: 8px; }
+
+  label.lbl { display: block; font-weight: 600; font-size: .95rem; margin: 16px 0 8px; }
+  input[type=text], input[type=url], input[type=number], select, textarea {
+    width: 100%; min-height: 48px; padding: 12px 14px;
+    border: 2px solid var(--blush-line); border-radius: 14px; background: #fff;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--rose); outline: none; }
+  textarea { resize: vertical; min-height: 96px; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    min-height: 44px; min-width: 44px; padding: 8px 16px;
+    border: 2px solid var(--blush-line); border-radius: 99px; background: #fff;
+  }
+  .chip[aria-pressed="true"] { border-color: var(--rose); background: var(--blush); font-weight: 600; }
+  .swatch { width: 44px; height: 44px; padding: 0; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 2px var(--blush-line); }
+  .swatch[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--rose); }
+
+  /* Ini atau Itu */
+  .duel { display: grid; gap: 12px; margin: 8px 0 6px; }
+  .duel button {
+    min-height: 96px; padding: 16px; border-radius: 18px;
+    border: 2px solid var(--blush-line); background: #fff; font-size: 1.1rem; font-weight: 600;
+  }
+  .duel button:hover { border-color: var(--rose); background: var(--blush); }
+  .duel .or { text-align: center; color: var(--ink-soft); font-size: .9rem; }
+  .timer { height: 6px; border-radius: 99px; background: var(--blush); overflow: hidden; margin-bottom: 14px; }
+  .timer i { display: block; height: 100%; background: var(--rose-soft); width: 100%; }
+
+  /* Tangkap */
+  .game-wrap { position: relative; border-radius: 18px; overflow: hidden; background: #fff7fa; border: 2px solid var(--blush); touch-action: none; }
+  canvas#catch { display: block; width: 100%; height: 380px; }
+  .hud { display: flex; justify-content: space-between; font-weight: 600; color: var(--ink-soft); margin-bottom: 8px; }
+
+  /* Kartu gosok */
+  .scratch { position: relative; border-radius: 16px; overflow: hidden; margin-bottom: 8px; }
+  .scratch .hidden-q { user-select: none; -webkit-user-select: none; padding: 26px 18px; background: var(--blush); font-weight: 600; text-align: center; min-height: 92px; line-height: 1.5; }
+  .scratch canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
+
+  /* Toko */
+  .saldo-box { display: flex; justify-content: space-between; align-items: baseline; background: var(--blush); border-radius: 16px; padding: 14px 16px; margin-bottom: 14px; }
+  .saldo-box b { font-size: 1.25rem; color: var(--rose); }
+  .steps { display: flex; gap: 8px; margin-bottom: 12px; }
+  .steps span { flex: 1; text-align: center; font-size: .85rem; padding: 8px; border-radius: 99px; background: #fff; border: 2px solid var(--blush); color: var(--ink-soft); }
+  .steps span.on { border-color: var(--rose); color: var(--rose); font-weight: 600; }
+  .tabs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 12px; scrollbar-width: thin; }
+  .tabs button { flex: none; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(140px, 42vw), 1fr)); gap: 10px; }
+  .prod { border: 2px solid var(--blush); border-radius: 16px; padding: 8px; display: flex; flex-direction: column; gap: 6px; background: #fff; }
+  .prod.in-cart { border-color: var(--rose); }
+  .prod img { width: 100%; height: auto; aspect-ratio: 1 / 1; object-fit: contain; border-radius: 10px; background: #fff; }
+  .prod .ph { aspect-ratio: 1 / 1; border-radius: 10px; background: var(--blush); display: flex; align-items: center; justify-content: center; font-size: 2.6rem; }
+  .prod .brand { font-size: .8rem; color: var(--ink-soft); }
+  .prod .name { font-size: .92rem; font-weight: 600; line-height: 1.3; }
+  .prod .price { font-weight: 700; color: var(--rose); }
+  .prod .old { font-size: .78rem; color: var(--ink-soft); text-decoration: line-through; margin-left: 4px; font-weight: 400; }
+  .prod select { min-height: 40px; padding: 6px 8px; font-size: .85rem; }
+  .prod .add { min-height: 44px; padding: 6px 8px; border-radius: 12px; border: none; background: var(--rose); color: #fff; font-weight: 600; font-size: .88rem; line-height: 1.2; margin-top: auto; }
+  .prod .add.remove { background: #fff; color: var(--rose); border: 2px solid var(--rose); }
+  .prod .add.short { background: #f3d6e1; color: var(--ink-soft); }
+  .note { font-size: .8rem; color: var(--ink-soft); }
+
+  .cartbar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 50;
+    background: #fff; border-top: 2px solid var(--blush); padding: 12px 16px;
+    display: flex; align-items: center; gap: 12px; justify-content: space-between;
+  }
+  .cartbar .info { font-size: .9rem; line-height: 1.4; }
+  .cartbar .info b { color: var(--rose); }
+
+  .list { display: flex; flex-direction: column; gap: 10px; margin: 10px 0; }
+  .li { display: flex; gap: 12px; align-items: center; border: 2px solid var(--blush); border-radius: 14px; padding: 8px; }
+  .li img, .li .ph { width: 64px; height: 64px; flex: none; border-radius: 10px; object-fit: contain; background: var(--blush); display: flex; align-items: center; justify-content: center; font-size: 1.8rem; }
+  .li .t { flex: 1; font-size: .9rem; line-height: 1.4; }
+  .total { display: flex; justify-content: space-between; gap: 12px; font-weight: 700; padding: 8px 4px; }
+  .total span:last-child { white-space: nowrap; }
+
+  /* Lab pengukuran (overlay) */
+  .overlay { position: fixed; inset: 0; z-index: 100; background: rgba(74,35,49,.55); display: flex; align-items: flex-start; justify-content: center; padding: 8px; overflow-y: auto; }
+  .overlay .card { width: 100%; margin-top: 2vh; padding: 20px 12px; }
+  .measure { background: #fff7fa; border-radius: 16px; border: 2px dashed var(--blush-line); display: flex; align-items: center; justify-content: center; min-height: 220px; margin: 8px 0; overflow: hidden; }
+  .ktp { border: 3px solid var(--rose); border-radius: 10px; background: rgba(252,228,236,.6); display: flex; align-items: center; justify-content: center; color: var(--rose); font-weight: 600; font-size: .85rem; }
+  .ring { border: 3px solid var(--rose); border-radius: 50%; }
+  input[type=range] { width: 100%; height: 44px; accent-color: var(--rose); }
+
+  .petal { position: fixed; top: -30px; z-index: 1; font-size: 20px; pointer-events: none; animation: fall linear forwards; }
+  @keyframes fall { to { transform: translateY(110vh) rotate(540deg); opacity: .7; } }
+  /* animasi masuk hanya saat pindah layar, bukan saat isi kartu diperbarui */
+  .masuk .pop { animation: pop .4s ease; }
+  @keyframes pop { from { transform: scale(.96); opacity: 0; } to { transform: none; opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) {
+    .masuk .pop, .petal { animation: none; }
+    .progress i { transition: none; }
+  }
+  /* Hitung cepat */
+  .q-hitung { font-weight: 700; font-size: clamp(1.3rem, 7vw, 2rem); white-space: nowrap; text-align: center; margin: 10px 0 16px; padding: 22px 12px; background: #fff7fa; border-radius: 16px; border: 2px solid var(--blush); letter-spacing: .5px; font-variant-numeric: tabular-nums; }
+  .opsi { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .opsi button { min-height: 56px; border-radius: 16px; border: 2px solid var(--blush-line); background: #fff; font-size: 1.3rem; font-weight: 700; }
+  .opsi button:hover:not(:disabled) { border-color: var(--rose); background: var(--blush); }
+  .opsi button.benar { border-color: var(--ok); background: #e8f5e9; color: var(--ok); }
+  .opsi button.salah { border-color: var(--warn); background: #ffebee; color: var(--warn); }
+  .opsi button:disabled { cursor: default; }
+  .hasil { text-align: center; font-weight: 700; min-height: 24px; margin-top: 8px; }
+  .hasil.ok { color: var(--ok); } .hasil.no { color: var(--warn); }
+  /* Selfie */
+  .selfie { position: relative; border-radius: 18px; overflow: hidden; background: #2b1520; aspect-ratio: 3 / 4; width: min(100%, calc(55vh * .75)); margin: 8px auto 4px; }
+  .selfie video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); display: block; }
+  .selfie span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 5rem; font-weight: 700; color: #fff; text-shadow: 0 2px 12px rgba(0,0,0,.5); }
+  [hidden] { display: none !important; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+</style>
+</head>
+<body>
+<main id="app" aria-live="polite"></main>
+<div id="cartbar" class="cartbar" hidden></div>
+<div id="overlay" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="lab-title"></div>
+
+<script src="data/kado-katalog.js"></script>
+<script>
+/* =====================================================================
+   PENGATURAN. Ubah di sini saja.
+   ===================================================================== */
+const NAMA = "Shafira";
+const EMAIL_TUJUAN = "kalfinbagas@gmail.com";   /* lewat FormSubmit; kiriman pertama perlu aktivasi dari inbox ini */
+const SALDO = (window.KATALOG && KATALOG.saldo) || 4000000;
+const MAKS_PELENGKAP = 2;
+const DURASI_TANGKAP = 35;     /* detik */
+const WAKTU_PILIH = 10;        /* detik per pertanyaan Ini atau Itu */
+
+const PERTANYAAN = [
+  { a: "Dipakai tiap hari ✨", b: "Disimpan baik-baik 🔒", skor: ["cincin", "lm"] },
+  { a: "Kopi ☕", b: "Teh 🍵" },
+  { a: "Kenangan 💌", b: "Tabungan masa depan 🏦", skor: ["cincin", "lm"] },
+  { a: "Sneakers 👟", b: "Flat shoes 🥿" },
+  { a: "Cantik dilihat 🌸", b: "Berguna nanti 🧭", skor: ["cincin", "lm"] },
+  { a: "Pantai 🏖️", b: "Gunung ⛰️" },
+  { a: "Emas kuning 💛", b: "Emas putih 🤍" },
+  { a: "Polos simpel", b: "Ada batu kecil yang kilau 💎" },
+  { a: "Tas ditenteng 👜", b: "Tas diselempang 🎒" },
+  { a: "Minum dingin 🧊", b: "Minum hangat ☕" },
+  { a: "Warna kalem 🤍", b: "Warna berani ❤️" },
+  { a: "Kejutan romantis 💐", b: "Hadiah yang praktis 🧰", skor: ["cincin", "lm"] },
+];
+
+const BENDA = [
+  { e: "💍", k: "cincin" }, { e: "🪙", k: "lm" }, { e: "👟", k: "sepatu" },
+  { e: "👜", k: "tas" }, { e: "🥤", k: "tumbler" }, { e: "🧥", k: "cardigan" },
+  { e: "🧦", k: "bom" },
+];
+
+const KATEGORI = {
+  cincin: "💍 Cincin", lm: "🪙 Logam Mulia", sepatu: "👟 Sepatu", tas: "👜 Handbag",
+  tumbler: "🥤 Tumbler", cardigan: "🧥 Cardigan", lain: "✍️ Barang lain",
+};
+const UKURAN_BAJU = ["XS", "S", "M", "L", "XL", "XXL"];
+const UKURAN_SEPATU = ["35", "36", "37", "38", "39", "40", "41", "42"];
+const WARNA_FAV = [
+  ["Pink", "#f48fb1"], ["Biru muda", "#90caf9"], ["Lilac", "#ce93d8"],
+  ["Sage", "#a5d6a7"], ["Cream", "#ffe0b2"], ["Hitam", "#424242"],
+];
+
+/* =====================================================================
+   STATE + PENYIMPANAN
+   ===================================================================== */
+const PRODUK = (window.KATALOG && KATALOG.produk) || [];
+const reduceMotion = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+const KEY = "misi-rahasia-v1";
+
+function stateAwal() {
+  return {
+    stage: "intro",
+    kartu: { warna: null, baju: null, sepatu: null },
+    iniitu: [],
+    tangkap: {},
+    hitung: { hasil: [], foto: 0 },
+    gosok: { uang: "", aksesoris: "" },
+    cart: [],          /* {id, warna, ukuran} */
+    lain: [],          /* {nama, link, harga} */
+    dilirik: [],
+    cincin: null,      /* {metode, diameter, keliling, jari} */
+    wish: "",
+    laporan: [],       /* catatan tiap misi, dikirim sekali di akhir */
+    foto: [],          /* foto hukuman (data URL), ikut sebagai lampiran di akhir */
+    selesai: false,
+  };
+}
+let S = load() || stateAwal();
+function load() { try { const r = localStorage.getItem(KEY); return r ? JSON.parse(r) : null; } catch (e) { return null; } }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+
+/* ---------- pengiriman diam-diam (FormSubmit, sama seperti games.html) ---------- */
+const QKEY = "misi-rahasia-antrian";
+function antrian() { try { return JSON.parse(localStorage.getItem(QKEY) || "[]"); } catch (e) { return []; } }
+function simpanAntrian(q) { try { localStorage.setItem(QKEY, JSON.stringify(q)); } catch (e) {} }
+/* misi.html?tes=1  : email tidak dikirim, hanya muncul di console (buat ngetes sendiri)
+   misi.html?reset=1: hapus progres tersimpan dan mulai dari awal */
+const PARAM = new URLSearchParams(location.search);
+const MODE_TES = PARAM.has("tes");
+if (PARAM.has("reset")) { try { localStorage.removeItem(KEY); localStorage.removeItem("misi-rahasia-antrian"); } catch (e) {} S = stateAwal(); }
+/* Antrian di memori; localStorage hanya cadangan (foto bisa terlalu besar untuk disimpan). */
+const Q = antrian();
+/* Setiap misi hanya DICATAT. Semua jawaban + foto dikirim jadi SATU email saat misi terakhir selesai. */
+function kirim(judul, isi, foto) {
+  S.laporan = S.laporan || []; S.foto = S.foto || [];
+  if (foto) S.foto.push(foto);
+  const ada = !foto && S.laporan.findIndex(l => l.judul === judul);
+  if (ada !== false && ada >= 0) S.laporan[ada].isi = isi;   /* misi yang diulang: pakai jawaban terbaru */
+  else S.laporan.push({ judul, isi });
+  save();
+}
+function kirimFinal() {
+  const L = S.laporan || [], F = S.foto || [];
+  const isi = L.map(l => `===== ${l.judul} =====\n${l.isi}`).join("\n\n") +
+    (F.length ? `\n\n📸 Foto hukuman selfie: ${F.length} (terlampir)` : "\n\n📸 Tidak ada foto hukuman");
+  if (MODE_TES) { console.log("[misi tes] EMAIL FINAL\n" + isi + "\n" + F.map((f, i) => `lampiran ${i + 1}: ${Math.round(f.length / 1024)} KB`).join("\n")); return; }
+  const pesan = { _subject: "🎁 Laporan Misi Rahasia " + NAMA + " (lengkap)", _template: "box", dari: NAMA, laporan: isi, waktu: new Date().toLocaleString("id-ID") };
+  if (F.length) pesan.foto = F;
+  Q.push(pesan); simpanAntrian(Q);
+  kirimAntrian();
+}
+function dataUrlKeBlob(d) {
+  const [kepala, isi] = d.split(","); const bin = atob(isi); const u = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+  return new Blob([u], { type: kepala.match(/:(.*?);/)[1] });
+}
+let mengirim = false;
+async function kirimAntrian() {
+  if (mengirim) return; mengirim = true;
+  while (Q.length) {
+    const p = Q[0];
+    try {
+      if (p.foto) {
+        /* Lampiran file tidak diproses lewat endpoint /ajax FormSubmit, jadi email berfoto dikirim
+           lewat endpoint form biasa (multipart). Balasannya tidak bisa dibaca (no-cors), jadi dianggap terkirim. */
+        const fd = new FormData();
+        Object.entries(p).forEach(([k, v]) => { if (k !== "foto") fd.append(k, v); });
+        fd.append("_captcha", "false");
+        [].concat(p.foto).forEach((f, i) => fd.append(i ? "attachment" + (i + 1) : "attachment", dataUrlKeBlob(f), `hukuman-selfie-${i + 1}.jpg`));
+        await fetch("https://formsubmit.co/" + EMAIL_TUJUAN, { method: "POST", mode: "no-cors", body: fd });
+      } else {
+        const r = await fetch("https://formsubmit.co/ajax/" + EMAIL_TUJUAN, {
+          method: "POST", headers: { "Content-Type": "application/json", "Accept": "application/json" }, body: JSON.stringify(p),
+        });
+        /* FormSubmit membalas HTTP 200 juga saat form belum diaktivasi, jadi cek isi balasannya */
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok || String(j.success) !== "true") { console.warn("[misi] email belum terkirim:", j.message || r.status); break; }
+      }
+      Q.shift(); simpanAntrian(Q);
+    } catch (e) { break; }   /* gagal: coba lagi saat halaman dibuka lagi */
+  }
+  mengirim = false;
+}
+
+/* =====================================================================
+   UTIL
+   ===================================================================== */
+const $app = document.getElementById("app");
+const rp = n => "Rp " + Math.round(n).toLocaleString("id-ID");
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const cari = id => PRODUK.find(p => p.id === id);
+const URUTAN = ["intro", "kartu", "iniitu", "tangkap", "hitung", "gosok", "toko", "checkout", "wish", "end"];
+function progres(stage) {
+  const i = URUTAN.indexOf(stage);
+  return `<div class="progress" aria-hidden="true"><i style="width:${Math.round(i / (URUTAN.length - 1) * 100)}%"></i></div>`;
+}
+function animasiMasuk() {
+  document.body.classList.add("masuk");
+  clearTimeout(animasiMasuk.t); animasiMasuk.t = setTimeout(() => document.body.classList.remove("masuk"), 450);
+}
+function ke(stage) { S.stage = stage; save(); animasiMasuk(); render(); window.scrollTo(0, 0); }
+function fokusJudul() { const h = $app.querySelector("h1, h2"); if (h) { h.setAttribute("tabindex", "-1"); h.focus({ preventScroll: true }); } }
+
+/* =====================================================================
+   RENDER
+   ===================================================================== */
+let bersihkan = null;   /* hentikan timer/game dari stage sebelumnya */
+function render() {
+  if (bersihkan) { bersihkan(); bersihkan = null; }
+  document.getElementById("cartbar").hidden = true;
+  const f = { intro, kartu, iniitu, tangkap, hitung, gosok, toko, checkout, wish, end }[S.stage] || intro;
+  f();
+  fokusJudul();
+}
+
+/* ---------- 0. Intro ---------- */
+function intro() {
+  $app.innerHTML = `
+  <section class="card pop center">
+    <div style="font-size:2.6rem" aria-hidden="true">🎁🌷</div>
+    <h1>Misi Rahasia</h1>
+    <p class="sub">Halo Agen ${esc(NAMA)}. Markas punya 7 misi kecil buat kamu.<br>Selesaikan semuanya, ada saldo belanja yang nunggu di akhir.</p>
+    <button class="btn" id="mulai">Mulai misi</button>
+  </section>`;
+  document.getElementById("mulai").onclick = () => ke("kartu");
+}
+
+/* ---------- 1. Kartu Petualang ---------- */
+function kartu() {
+  const k = S.kartu;
+  $app.innerHTML = `
+  <section class="card pop">
+    ${progres("kartu")}
+    <span class="tag">Misi 1 dari 7</span>
+    <h2>Bikin kartu agenmu</h2>
+    <p class="sub">Markas perlu data seragam buat kamu.</p>
+
+    <span class="lbl" id="lw">Warna favorit</span>
+    <div class="chips" role="group" aria-labelledby="lw">
+      ${WARNA_FAV.map(([n, c]) => `<button class="swatch" style="background:${c}" aria-label="${n}" aria-pressed="${k.warna === n}" data-w="${n}"></button>`).join("")}
+    </div>
+
+    <span class="lbl" id="lb">Ukuran seragam (baju)</span>
+    <div class="chips" role="group" aria-labelledby="lb">
+      ${UKURAN_BAJU.map(u => `<button class="chip" aria-pressed="${k.baju === u}" data-b="${u}">${u}</button>`).join("")}
+    </div>
+
+    <label class="lbl" for="sp">Ukuran sepatu boots agen</label>
+    <select id="sp"><option value="">Pilih ukuran</option>${UKURAN_SEPATU.map(u => `<option ${k.sepatu === u ? "selected" : ""}>${u}</option>`).join("")}</select>
+
+    <p class="err" id="err"></p>
+    <button class="btn block" id="next">Simpan kartu agen</button>
+  </section>`;
+  const pilih = (attr, kunci) => $app.querySelectorAll(`[data-${attr}]`).forEach(b => b.onclick = () => {
+    k[kunci] = b.dataset[attr]; save();
+    $app.querySelectorAll(`[data-${attr}]`).forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+    document.getElementById("err").textContent = "";
+  });
+  pilih("w", "warna");
+  pilih("b", "baju");
+  const sp = document.getElementById("sp");
+  sp.onchange = () => { k.sepatu = sp.value || null; save(); document.getElementById("err").textContent = ""; };
+  document.getElementById("next").onclick = () => {
+    if (!k.warna || !k.baju || !k.sepatu) { document.getElementById("err").textContent = "Lengkapi warna, ukuran baju, dan ukuran sepatu dulu ya."; return; }
+    kirim("1/7 Kartu Petualang", `Warna favorit: ${k.warna}\nUkuran baju: ${k.baju}\nUkuran sepatu: ${k.sepatu}`);
+    ke("iniitu");
+  };
+}
+
+/* ---------- 2. Ini atau Itu ---------- */
+function iniitu() {
+  let i = S.iniitu.length;
+  if (i >= PERTANYAAN.length) return selesaiIniItu();
+  const p = PERTANYAAN[i];
+  $app.innerHTML = `
+  <section class="card pop">
+    ${progres("iniitu")}
+    <span class="tag">Misi 2 dari 7 · ${i + 1}/${PERTANYAAN.length}</span>
+    <h2>Pilih cepat, jangan kelamaan mikir</h2>
+    <div class="timer" aria-hidden="true"><i id="bar"></i></div>
+    <div class="duel">
+      <button data-p="a">${esc(p.a)}</button>
+      <div class="or">atau</div>
+      <button data-p="b">${esc(p.b)}</button>
+    </div>
+    <p class="note center" id="sisa">${WAKTU_PILIH} detik</p>
+  </section>`;
+  const mulai = performance.now();
+  let raf;
+  const tick = () => {
+    const lewat = (performance.now() - mulai) / 1000;
+    const sisa = Math.max(0, WAKTU_PILIH - lewat);
+    document.getElementById("bar").style.width = (sisa / WAKTU_PILIH * 100) + "%";
+    document.getElementById("sisa").textContent = Math.ceil(sisa) + " detik";
+    if (sisa <= 0) return jawab(null);
+    raf = requestAnimationFrame(tick);
+  };
+  raf = requestAnimationFrame(tick);
+  bersihkan = () => cancelAnimationFrame(raf);
+  const jawab = pil => {
+    cancelAnimationFrame(raf);
+    S.iniitu.push({ a: p.a, b: p.b, pilih: pil ? p[pil] : "(kelewat waktu)", sisi: pil });
+    save();
+    animasiMasuk();
+    iniitu();
+    fokusJudul();
+  };
+  $app.querySelectorAll("[data-p]").forEach(b => b.onclick = () => jawab(b.dataset.p));
+}
+function skorIniItu() {
+  const s = { cincin: 0, lm: 0 };
+  S.iniitu.forEach((r, i) => { const p = PERTANYAAN[i]; if (p && p.skor && r.sisi) s[p.skor[r.sisi === "a" ? 0 : 1]]++; });
+  return s;
+}
+function selesaiIniItu() {
+  const sk = skorIniItu();
+  kirim("2/7 Ini atau Itu",
+    S.iniitu.map(r => `${r.a} vs ${r.b}  =>  ${r.pilih}`).join("\n") +
+    `\n\nKecenderungan: Cincin ${sk.cincin} poin, LM ${sk.lm} poin`);
+  ke("tangkap");
+}
+
+/* ---------- 3. Tangkap yang Kamu Mau ---------- */
+function tangkap() {
+  $app.innerHTML = `
+  <section class="card pop">
+    ${progres("tangkap")}
+    <span class="tag">Misi 3 dari 7</span>
+    <h2>Tangkap yang kamu mau</h2>
+    <p class="sub">Geser keranjang (jari, mouse, atau tombol panah). Tangkap barang yang kamu suka, hindari kaus kaki 🧦.</p>
+    <div class="hud"><span id="skor">Tertangkap: 0</span><span id="waktu">${DURASI_TANGKAP} detik</span></div>
+    <div class="game-wrap"><canvas id="catch" aria-label="Area permainan tangkap barang" role="img"></canvas></div>
+    <div class="row" style="margin-top:14px">
+      <button class="btn" id="go">Mulai tangkap</button>
+    </div>
+  </section>`;
+  const cv = document.getElementById("catch"), ctx = cv.getContext("2d");
+  let W, H, dpr;
+  const ukur = () => { dpr = window.devicePixelRatio || 1; W = cv.clientWidth; H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); };
+  ukur();
+  const basket = { x: W / 2, w: 84 };
+  let items = [], jalan = false, raf, mulai, spawnT = 0, last;
+  const hitung = {}; let total = 0;
+  const gambar = () => {
+    ctx.clearRect(0, 0, W, H);
+    ctx.font = "30px 'Segoe UI Emoji', 'Apple Color Emoji', sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    items.forEach(it => ctx.fillText(it.e, it.x, it.y));
+    ctx.fillStyle = "#d81b60";
+    const y = H - 26;
+    ctx.beginPath(); ctx.roundRect ? ctx.roundRect(basket.x - basket.w / 2, y, basket.w, 18, 9) : ctx.rect(basket.x - basket.w / 2, y, basket.w, 18); ctx.fill();
+    ctx.font = "22px 'Segoe UI Emoji', sans-serif"; ctx.fillText("🧺", basket.x, y - 6);
+  };
+  const loop = t => {
+    const dt = Math.min(0.05, (t - last) / 1000); last = t;
+    const sisa = Math.max(0, DURASI_TANGKAP - (t - mulai) / 1000);
+    document.getElementById("waktu").textContent = Math.ceil(sisa) + " detik";
+    spawnT -= dt;
+    if (spawnT <= 0) { const b = BENDA[Math.floor(Math.random() * BENDA.length)]; items.push({ ...b, x: 24 + Math.random() * (W - 48), y: -20, v: 120 + Math.random() * 90 }); spawnT = 0.6; }
+    items.forEach(it => it.y += it.v * dt);
+    items = items.filter(it => {
+      if (it.y > H - 40 && it.y < H - 10 && Math.abs(it.x - basket.x) < basket.w / 2 + 10) {
+        hitung[it.k] = (hitung[it.k] || 0) + 1; if (it.k !== "bom") total++;
+        document.getElementById("skor").textContent = "Tertangkap: " + total;
+        return false;
+      }
+      return it.y < H + 30;
+    });
+    gambar();
+    if (sisa <= 0) return selesai();
+    raf = requestAnimationFrame(loop);
+  };
+  const geser = clientX => { const r = cv.getBoundingClientRect(); basket.x = Math.max(basket.w / 2, Math.min(W - basket.w / 2, clientX - r.left)); if (!jalan) gambar(); };
+  cv.addEventListener("pointermove", e => geser(e.clientX));
+  cv.addEventListener("pointerdown", e => { cv.setPointerCapture(e.pointerId); geser(e.clientX); });
+  const kunci = e => {
+    if (e.key === "ArrowLeft") { basket.x = Math.max(basket.w / 2, basket.x - 28); e.preventDefault(); }
+    if (e.key === "ArrowRight") { basket.x = Math.min(W - basket.w / 2, basket.x + 28); e.preventDefault(); }
+    if (!jalan) gambar();
+  };
+  document.addEventListener("keydown", kunci);
+  window.addEventListener("resize", ukur);
+  const go = document.getElementById("go");
+  go.onclick = () => {
+    if (jalan) return;
+    jalan = true; go.disabled = true; go.textContent = "Lagi main...";
+    mulai = last = performance.now(); raf = requestAnimationFrame(loop);
+  };
+  const selesai = () => {
+    cancelAnimationFrame(raf); jalan = false;
+    S.tangkap = hitung; save();
+    const urut = Object.entries(hitung).filter(([k]) => k !== "bom").sort((a, b) => b[1] - a[1]);
+    kirim("3/7 Tangkap yang Kamu Mau",
+      (urut.length ? urut.map(([k, n]) => `${KATEGORI[k] || k}: ${n}`).join("\n") : "Tidak ada yang ditangkap") +
+      `\nKaus kaki (dihindari) tertangkap: ${hitung.bom || 0}`);
+    ke("hitung");
+  };
+  gambar();
+  bersihkan = () => { cancelAnimationFrame(raf); document.removeEventListener("keydown", kunci); window.removeEventListener("resize", ukur); };
+}
+
+/* ---------- 4. Hitung Cepat (salah = hukuman selfie) ---------- */
+const RONDE_HITUNG = 5;
+const WAKTU_HITUNG = 30;   /* detik per soal */
+const acak = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const rand = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+/* Soal bentuk (a × b) + c − d. Semua angka di bawah 10, hasilnya boleh berapa saja (minimal 1). */
+function buatSoal() {
+  let a, b, c, d, benar;
+  do { a = rand(2, 9); b = rand(2, 9); c = rand(1, 9); d = rand(1, 9); benar = a * b + c - d; } while (benar < 1);
+  const pilihan = new Set([benar]);
+  while (pilihan.size < 4) { const x = benar + rand(-5, 5); if (x > 0) pilihan.add(x); }
+  return { tanya: `(${a} × ${b}) + ${c} − ${d} = ?`, benar, pilihan: acak([...pilihan]) };
+}
+function hitung() {
+  S.hitung = S.hitung || { hasil: [], foto: 0 };
+  const h = S.hitung, i = h.hasil.length;
+  if (i >= RONDE_HITUNG) {
+    const benar = h.hasil.filter(r => r.benar).length;
+    kirim("4/7 Hitung Cepat", `Benar ${benar} dari ${RONDE_HITUNG}\nFoto hukuman: ${h.foto}\n\n` + h.hasil.map((r, k) => `${k + 1}. ${r.tanya} Jawab: ${r.jawab} (benar: ${r.kunci})`).join("\n"));
+    return ke("gosok");
+  }
+  const s = buatSoal();
+  $app.innerHTML = `
+  <section class="card pop">
+    ${progres("hitung")}
+    <span class="tag">Misi 4 dari 7 · soal ${i + 1}/${RONDE_HITUNG}</span>
+    <h2>Hitung cepat</h2>
+    <p class="sub">Salah jawab atau kehabisan waktu? Hukumannya selfie yang dikirim ke markas 📸</p>
+    <div class="timer" aria-hidden="true"><i id="bar"></i></div>
+    <p class="q-hitung">${s.tanya}</p>
+    <div class="opsi">${s.pilihan.map(p => `<button data-j="${p}">${p}</button>`).join("")}</div>
+    <p class="note center" id="sisa">${WAKTU_HITUNG} detik</p>
+    <p class="hasil" id="hasil" role="status"></p>
+  </section>`;
+  const mulai = performance.now(); let raf, selesai = false;
+  const tick = () => {
+    const sisa = Math.max(0, WAKTU_HITUNG - (performance.now() - mulai) / 1000);
+    document.getElementById("bar").style.width = (sisa / WAKTU_HITUNG * 100) + "%";
+    document.getElementById("sisa").textContent = Math.ceil(sisa) + " detik";
+    if (sisa <= 0) return jawab(null);
+    raf = requestAnimationFrame(tick);
+  };
+  raf = requestAnimationFrame(tick);
+  bersihkan = () => cancelAnimationFrame(raf);
+  const lanjut = () => { animasiMasuk(); hitung(); fokusJudul(); };
+  const jawab = j => {
+    if (selesai) return; selesai = true; cancelAnimationFrame(raf);
+    const ok = j === s.benar;
+    h.hasil.push({ tanya: s.tanya, jawab: j == null ? "(waktu habis)" : j, kunci: s.benar, benar: ok }); save();
+    $app.querySelectorAll("[data-j]").forEach(b => { b.disabled = true; if (+b.dataset.j === s.benar) b.classList.add("benar"); else if (+b.dataset.j === j) b.classList.add("salah"); });
+    const el = document.getElementById("hasil");
+    if (ok) { el.textContent = "Benar! 🎉"; el.className = "hasil ok"; setTimeout(lanjut, 900); return; }
+    el.textContent = (j == null ? "Waktu habis! " : "Yah salah! ") + `Jawabannya ${s.benar}. Siap-siap hukuman...`;
+    el.className = "hasil no";
+    setTimeout(() => hukumanSelfie(`Soal ${i + 1}: ${s.tanya} Jawab ${j == null ? "(waktu habis)" : j}, harusnya ${s.benar}`, lanjut), 1300);
+  };
+  $app.querySelectorAll("[data-j]").forEach(b => b.onclick = () => jawab(+b.dataset.j));
+}
+
+/* ---------- Hukuman selfie ---------- */
+function hukumanSelfie(alasan, selesai) {
+  const ov = document.getElementById("overlay");
+  ov.setAttribute("aria-labelledby", "sf-title");
+  let stream = null;
+  const stop = () => { if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; };
+  const tutup = () => { stop(); ov.hidden = true; ov.innerHTML = ""; ov.setAttribute("aria-labelledby", "lab-title"); selesai(); };
+  const layarKamera = async () => {
+    ov.innerHTML = `<section class="card pop center">
+      <span class="tag">Hukuman</span>
+      <h2 id="sf-title" tabindex="-1">Selfie dulu! 📸</h2>
+      <p class="sub">Pasang muka paling lucu. Fotonya dikirim ke markas.</p>
+      <div class="selfie"><video id="vid" autoplay playsinline muted></video><span id="hitungmundur" aria-live="assertive"></span></div>
+      <p class="err" id="sferr"></p>
+      <button class="btn block" id="jepret" disabled>Jepret 📸</button>
+      <button class="btn ghost block" id="tanpa" style="margin-top:10px">Kamera nggak bisa dibuka</button>
+    </section>`;
+    ov.hidden = false;
+    document.getElementById("sf-title").focus();
+    document.getElementById("tanpa").onclick = layarGanti;
+    try {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error("tidak didukung");
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: { ideal: 720 } }, audio: false });
+      const v = document.getElementById("vid"); v.srcObject = stream;
+      const jp = document.getElementById("jepret"); jp.disabled = false;
+      jp.onclick = () => {
+        jp.disabled = true; let n = 3; const hm = document.getElementById("hitungmundur"); hm.textContent = n;
+        const t = setInterval(() => { n--; if (n > 0) { hm.textContent = n; return; } clearInterval(t); hm.textContent = ""; ambil(v); }, 800);
+      };
+    } catch (e) {
+      document.getElementById("sferr").textContent = "Kamera belum diizinkan atau tidak tersedia. Izinkan kamera di browser, atau pilih hukuman pengganti.";
+    }
+  };
+  const ambil = v => {
+    const w = 480, hgt = Math.round(w * (v.videoHeight || 640) / (v.videoWidth || 480));
+    const c = document.createElement("canvas"); c.width = w; c.height = hgt;
+    const ctx = c.getContext("2d"); ctx.translate(w, 0); ctx.scale(-1, 1); ctx.drawImage(v, 0, 0, w, hgt);
+    const foto = c.toDataURL("image/jpeg", 0.8);
+    stop();
+    ov.innerHTML = `<section class="card pop center">
+      <h2 id="sf-title" tabindex="-1">Hasilnya begini 😆</h2>
+      <img src="${foto}" alt="Foto selfie hukuman" width="${w}" height="${hgt}" style="width:100%;height:auto;border-radius:16px;margin:10px 0">
+      <div class="row"><button class="btn ghost" id="ulang">Foto ulang</button><button class="btn" id="setor">Done</button></div>
+    </section>`;
+    document.getElementById("sf-title").focus();
+    document.getElementById("ulang").onclick = layarKamera;
+    document.getElementById("setor").onclick = () => {
+      S.hitung.foto = (S.hitung.foto || 0) + 1; save();
+      kirim("Hukuman Selfie 📸", alasan, foto);
+      tutup();
+    };
+  };
+  const layarGanti = () => {
+    stop();
+    ov.innerHTML = `<section class="card pop">
+      <h2 id="sf-title" tabindex="-1">Hukuman pengganti</h2>
+      <p class="sub">Karena kamera nggak bisa, ganti hukumannya: tulis satu gombalan buat markas.</p>
+      <label class="lbl" for="gb">Gombalan kamu</label>
+      <textarea id="gb" placeholder="Tulis di sini"></textarea>
+      <p class="err" id="gerr"></p>
+      <button class="btn block" id="gkirim">Kirim gombalan</button>
+    </section>`;
+    document.getElementById("sf-title").focus();
+    const gb = document.getElementById("gb"); gb.oninput = () => document.getElementById("gerr").textContent = "";
+    document.getElementById("gkirim").onclick = () => {
+      if (!gb.value.trim()) { document.getElementById("gerr").textContent = "Satu kalimat aja, yang manis ya."; return; }
+      kirim("Hukuman (tanpa kamera)", `${alasan}\nGombalan: ${gb.value.trim()}`);
+      tutup();
+    };
+  };
+  layarKamera();
+}
+
+/* ---------- 4. Kartu Gosok ---------- */
+function gosok() {
+  $app.innerHTML = `
+  <section class="card pop">
+    ${progres("gosok")}
+    <span class="tag">Misi 5 dari 7</span>
+    <h2>Kartu gosok rahasia</h2>
+    <p class="sub">Gosok kartunya sampai bersih buat lihat pertanyaannya, lalu jawab jujur.</p>
+
+    <div class="scratch"><div class="hidden-q">Kalau tiba-tiba dapat uang kaget Rp 5 juta, kamu pakai buat apa?</div>${S.gosok.uang ? "" : `<canvas data-s="g1" aria-hidden="true"></canvas>`}</div>
+    <label class="lbl" for="g1">Jawaban kamu</label>
+    <textarea id="g1" placeholder="Misalnya: beli kamera, liburan ke Bali" ${S.gosok.uang ? "" : "disabled"}>${esc(S.gosok.uang)}</textarea>
+
+    <div class="scratch" style="margin-top:22px"><div class="hidden-q">Aksesoris apa yang paling sering kamu pakai sehari-hari?</div>${S.gosok.aksesoris ? "" : `<canvas data-s="g2" aria-hidden="true"></canvas>`}</div>
+    <label class="lbl" for="g2">Jawaban kamu</label>
+    <textarea id="g2" placeholder="Misalnya: jam tangan, anting kecil, jarang pakai" ${S.gosok.aksesoris ? "" : "disabled"}>${esc(S.gosok.aksesoris)}</textarea>
+
+    <p class="err" id="err"></p>
+    <button class="btn block" id="next">Kirim jawaban ke markas</button>
+  </section>`;
+  $app.querySelectorAll(".scratch canvas").forEach(cv => {
+    const ctx = cv.getContext("2d");
+    cv.width = cv.offsetWidth; cv.height = cv.offsetHeight;   /* offset*: tidak terpengaruh animasi scale */
+    ctx.fillStyle = "#f8bbd0"; ctx.fillRect(0, 0, cv.width, cv.height);
+    ctx.fillStyle = "#ad1457"; ctx.font = "600 16px 'Segoe UI', sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText("🌷 Gosok di sini 🌷", cv.width / 2, cv.height / 2);
+    ctx.globalCompositeOperation = "destination-out";
+    ctx.lineWidth = 44; ctx.lineCap = "round"; ctx.lineJoin = "round";
+    let turun = false, last = null, n = 0;
+    /* hitung berapa persen lapisan yang sudah hilang (sampel tiap 6 piksel) */
+    const bersih = () => {
+      const d = ctx.getImageData(0, 0, cv.width, cv.height).data; let kosong = 0, total = 0;
+      for (let y = 0; y < cv.height; y += 6) for (let x = 0; x < cv.width; x += 6) { total++; if (d[(y * cv.width + x) * 4 + 3] === 0) kosong++; }
+      return kosong / total;
+    };
+    const cek = () => {
+      if (bersih() < 0.92) return;
+      const t = document.getElementById(cv.dataset.s);
+      cv.remove(); t.disabled = false; t.focus();
+    };
+    const gores = e => {
+      const b = cv.getBoundingClientRect(), p = { x: (e.clientX - b.left) * cv.width / b.width, y: (e.clientY - b.top) * cv.height / b.height };
+      ctx.beginPath(); ctx.moveTo((last || p).x, (last || p).y); ctx.lineTo(p.x, p.y); ctx.stroke();
+      last = p;
+      if (++n % 12 === 0) cek();
+    };
+    cv.addEventListener("pointerdown", e => { turun = true; last = null; try { cv.setPointerCapture(e.pointerId); } catch (x) {} gores(e); });
+    cv.addEventListener("pointermove", e => { if (turun) gores(e); });
+    cv.addEventListener("pointerup", () => { turun = false; last = null; cek(); });
+    cv.addEventListener("pointercancel", () => { turun = false; last = null; });
+  });
+  const g1 = document.getElementById("g1"), g2 = document.getElementById("g2");
+  [g1, g2].forEach(t => t.oninput = () => { S.gosok.uang = g1.value; S.gosok.aksesoris = g2.value; save(); document.getElementById("err").textContent = ""; });
+  document.getElementById("next").onclick = () => {
+    if (g1.disabled || g2.disabled) { document.getElementById("err").textContent = "Gosok dua kartunya sampai bersih dulu ya."; return; }
+    if (!g1.value.trim() || !g2.value.trim()) { document.getElementById("err").textContent = "Dua-duanya diisi dulu ya, boleh singkat."; return; }
+    kirim("5/7 Kartu Gosok", `Uang kaget 5 juta buat: ${g1.value.trim()}\nAksesoris sehari-hari: ${g2.value.trim()}`);
+    ke("toko");
+  };
+}
+
+/* ---------- 5. Belanja Agen ---------- */
+let tabAktif = null;
+const UTAMA = ["cincin", "lm"], PELENGKAP = ["sepatu", "tas", "tumbler", "cardigan", "lain"];
+function hargaItem(c) { if (c.lain) return Number(c.harga) || 0; const p = cari(c.id); return p ? p.harga : 0; }
+function totalBelanja() { return S.cart.reduce((a, c) => a + hargaItem(c), 0) + S.lain.reduce((a, l) => a + (Number(l.harga) || 0), 0); }
+function sisaSaldo() { return SALDO - totalBelanja(); }
+function utamaDiKeranjang() { return S.cart.find(c => UTAMA.includes((cari(c.id) || {}).kategori)); }
+function jumlahPelengkap() { return S.cart.filter(c => PELENGKAP.includes((cari(c.id) || {}).kategori)).length + S.lain.length; }
+
+let lihatUtama = false;   /* true: tampilkan tab kado utama lagi walau sudah dipilih */
+function perluUkur() { const u = utamaDiKeranjang(); return u && (cari(u.id) || {}).kategori === "cincin" && !S.cincin; }
+function toko() {
+  if (!utamaDiKeranjang()) lihatUtama = false;
+  const tahap = utamaDiKeranjang() && !lihatUtama ? 2 : 1;
+  const tabs = tahap === 1 ? UTAMA : PELENGKAP;
+  if (!tabs.includes(tabAktif)) tabAktif = tabs[0];
+  $app.innerHTML = `
+  <section class="card wide pop">
+    ${progres("toko")}
+    <span class="tag">Misi 6 dari 7</span>
+    <h2>Belanja agen</h2>
+    <p class="sub">Hadiah misi buat kamu: saldo belanja. Pilih sendiri ya, asal saldonya cukup.</p>
+    <div class="saldo-box"><span>Sisa saldo</span><b>${rp(sisaSaldo())}</b></div>
+    <div class="steps" aria-label="Tahap belanja">
+      <span class="${tahap === 1 ? "on" : ""}">1. Kado utama (wajib 1)</span>
+      <span class="${tahap === 2 ? "on" : ""}">2. Kado pelengkap (maks ${MAKS_PELENGKAP})</span>
+    </div>
+    ${tahap === 2 ? `<p class="note" style="margin-bottom:10px">Kado utama sudah dipilih. Mau ganti? Buka tab-nya lewat tombol di bawah lalu hapus.</p>` : `<p class="note" style="margin-bottom:10px">Pilih satu: cincin atau logam mulia.</p>`}
+    ${perluUkur() ? `<button class="btn ghost block" id="ukur" style="margin-bottom:12px">💍 Ukur jari dulu biar cincinnya pas</button>` : ""}
+    ${tahap === 2 ? `<button class="chip" id="ganti" style="margin-bottom:12px">Lihat kado utama lagi</button>` : ""}
+    ${tahap === 1 && utamaDiKeranjang() ? `<button class="chip" id="lanjutPel" style="margin-bottom:12px">Lanjut pilih kado pelengkap</button>` : ""}
+    <div class="tabs" role="tablist">
+      ${tabs.map(k => `<button class="chip" role="tab" aria-selected="${k === tabAktif}" aria-pressed="${k === tabAktif}" data-tab="${k}">${KATEGORI[k]}</button>`).join("")}
+    </div>
+    <div id="isi"></div>
+  </section>`;
+  $app.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { tabAktif = b.dataset.tab; toko(); $app.querySelector(`[data-tab="${tabAktif}"]`).focus(); });
+  const uk = document.getElementById("ukur"); if (uk) uk.onclick = () => bukaLab(utamaDiKeranjang());
+  const lp = document.getElementById("lanjutPel"); if (lp) lp.onclick = () => { lihatUtama = false; toko(); };
+  const gt = document.getElementById("ganti"); if (gt) gt.onclick = () => { lihatUtama = true; tabAktif = (cari(utamaDiKeranjang().id) || {}).kategori; toko(); };
+  isiTab();
+  barKeranjang();
+}
+
+function isiTab() {
+  const el = document.getElementById("isi");
+  if (tabAktif === "lain") return formLain(el);
+  const list = PRODUK.filter(p => p.kategori === tabAktif && p.tersedia !== false).sort((a, b) => a.harga - b.harga);
+  el.innerHTML = `<div class="grid">${list.map(kartuProduk).join("")}</div>
+    ${tabAktif === "cincin" ? `<p class="note" style="margin-top:10px">Harga cincin adalah harga mulai dari. Ukuran jarimu nanti diukur sebentar.</p>` : ""}
+    ${tabAktif === "lm" ? `<p class="note" style="margin-top:10px">Harga emas berubah setiap hari. Ini harga tanggal ${esc(KATALOG.diambil)}.</p>` : ""}
+    ${PELENGKAP.includes(tabAktif) ? `<p class="note" style="margin-top:10px">Nggak ada yang cocok? Buka tab ${KATEGORI.lain} dan tulis sendiri.</p>` : ""}`;
+  el.querySelectorAll("[data-add]").forEach(b => b.onclick = () => tambah(b.dataset.add));
+}
+
+function kartuProduk(p) {
+  const di = S.cart.find(c => c.id === p.id);
+  const kurang = !di && p.harga > sisaSaldo();
+  const penuh = !di && ((PELENGKAP.includes(p.kategori) && jumlahPelengkap() >= MAKS_PELENGKAP) || (UTAMA.includes(p.kategori) && utamaDiKeranjang()));
+  const warna = (p.warna || []).filter(Boolean);
+  const ukur = p.kategori === "sepatu" ? UKURAN_SEPATU : p.kategori === "cardigan" ? UKURAN_BAJU : null;
+  const defUkur = p.kategori === "sepatu" ? S.kartu.sepatu : S.kartu.baju;
+  const img = p.gambar ? `<img src="${esc(p.gambar)}" alt="${esc(p.merek + " " + p.model)}" width="400" height="400" loading="lazy">` : `<div class="ph" aria-hidden="true">🪙</div>`;
+  let label = "Masukkan keranjang", cls = "";
+  if (di) { label = "Hapus dari keranjang"; cls = "remove"; }
+  else if (kurang) { label = "Saldo kurang"; cls = "short"; }
+  else if (penuh) { label = UTAMA.includes(p.kategori) ? "Sudah pilih 1" : "Keranjang penuh"; cls = "short"; }
+  return `<article class="prod ${di ? "in-cart" : ""}">
+    ${img}
+    <span class="brand">${esc(p.merek)}</span>
+    <span class="name">${esc(p.model)}</span>
+    <span class="price">${rp(p.harga)}${p.hargaAsli ? `<span class="old">${rp(p.hargaAsli)}</span>` : ""}</span>
+    ${warna.length > 1 && !di ? `<label class="sr-only" for="w-${p.id}">Warna</label><select id="w-${p.id}">${warna.map(w => `<option>${esc(w)}</option>`).join("")}</select>` : warna.length ? `<span class="note">${esc(di ? di.warna || warna[0] : warna[0])}</span>` : ""}
+    ${ukur && !di ? `<label class="sr-only" for="u-${p.id}">Ukuran</label><select id="u-${p.id}">${ukur.map(u => `<option ${u === defUkur ? "selected" : ""}>${u}</option>`).join("")}</select>` : di && di.ukuran ? `<span class="note">Ukuran ${esc(di.ukuran)}</span>` : ""}
+    <button class="add ${cls}" data-add="${p.id}">${label}</button>
+  </article>`;
+}
+
+function catatLirik(p, alasan) {
+  if (!S.dilirik.find(d => d.id === p.id)) { S.dilirik.push({ id: p.id, nama: p.merek + " " + p.model, harga: p.harga, alasan }); save(); }
+}
+function kabar(msg) {
+  let t = document.getElementById("toast");
+  if (!t) { t = document.createElement("div"); t.id = "toast"; t.setAttribute("role", "status"); t.style.cssText = "position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:#4a2331;color:#fff;padding:12px 18px;border-radius:14px;z-index:60;max-width:90vw;font-size:.92rem"; document.body.appendChild(t); }
+  t.textContent = msg; t.hidden = false; clearTimeout(t._h); t._h = setTimeout(() => t.hidden = true, 2600);
+}
+
+function tambah(id) {
+  const p = cari(id); if (!p) return;
+  const i = S.cart.findIndex(c => c.id === id);
+  if (i >= 0) {
+    S.cart.splice(i, 1);
+    if (p.kategori === "cincin") S.cincin = null;
+    save(); toko(); return;
+  }
+  if (UTAMA.includes(p.kategori) && utamaDiKeranjang()) { catatLirik(p, "kado utama sudah dipilih"); kabar("Kado utama cuma satu. Hapus yang sekarang dulu kalau mau ganti."); return; }
+  if (p.harga > sisaSaldo()) { catatLirik(p, "saldo kurang"); kabar("Saldonya belum cukup buat ini. Coba pilih yang lain ya."); return; }
+  if (PELENGKAP.includes(p.kategori) && jumlahPelengkap() >= MAKS_PELENGKAP) { catatLirik(p, "keranjang penuh"); kabar(`Kado pelengkap maksimal ${MAKS_PELENGKAP}. Hapus satu dulu kalau mau ganti.`); return; }
+  const w = document.getElementById("w-" + id), u = document.getElementById("u-" + id);
+  const item = { id, warna: w ? w.value : (p.warna || [])[0] || "", ukuran: u ? u.value : "" };
+  S.cart.push(item); save();
+  if (p.kategori === "cincin") return bukaLab(item);
+  toko();
+}
+
+function formLain(el) {
+  const penuh = jumlahPelengkap() >= MAKS_PELENGKAP;
+  el.innerHTML = `
+    <p class="sub">Tempel barang yang lagi kamu pengen. Harganya ikut memotong saldo.</p>
+    ${S.lain.map((l, i) => `<div class="li"><div class="ph" aria-hidden="true">✍️</div><div class="t"><b>${esc(l.nama)}</b><br>${rp(l.harga)}<br><span class="note">${esc(l.link)}</span></div><button class="btn ghost" style="min-height:44px;padding:6px 14px" data-hapus-lain="${i}">Hapus</button></div>`).join("")}
+    ${penuh ? `<p class="note">Kado pelengkap sudah ${MAKS_PELENGKAP}. Hapus satu dulu kalau mau menambah.</p>` : `
+    <label class="lbl" for="ln">Barang yang lagi kamu pengen</label>
+    <input type="text" id="ln" placeholder="Cardigan rajut cream">
+    <label class="lbl" for="ll">Link belinya</label>
+    <input type="url" id="ll" placeholder="https://shopee.co.id/...">
+    <label class="lbl" for="lh">Harganya (perkiraan, rupiah)</label>
+    <input type="number" id="lh" inputmode="numeric" min="0" step="1000" placeholder="350000">
+    <p class="err" id="lerr"></p>
+    <button class="btn block" id="lsimpan">Pajang di keranjang</button>`}`;
+  el.querySelectorAll("[data-hapus-lain]").forEach(b => b.onclick = () => { S.lain.splice(+b.dataset.hapusLain, 1); save(); toko(); });
+  const s = document.getElementById("lsimpan"); if (!s) return;
+  ["ln", "ll", "lh"].forEach(id => document.getElementById(id).oninput = () => document.getElementById("lerr").textContent = "");
+  s.onclick = () => {
+    const nama = document.getElementById("ln").value.trim(), link = document.getElementById("ll").value.trim(), harga = Math.round(Number(document.getElementById("lh").value));
+    const err = document.getElementById("lerr");
+    if (!nama) return err.textContent = "Tulis nama barangnya dulu.";
+    if (link && !/^https?:\/\//i.test(link)) return err.textContent = "Link harus diawali http:// atau https://";
+    if (!harga || harga <= 0) return err.textContent = "Isi perkiraan harganya ya.";
+    if (harga > sisaSaldo()) { S.dilirik.push({ id: "lain", nama, harga, alasan: "saldo kurang (barang sendiri)", link }); save(); return err.textContent = "Harganya melebihi sisa saldo " + rp(sisaSaldo()) + "."; }
+    S.lain.push({ nama, link, harga }); save(); toko();
+  };
+}
+
+function barKeranjang() {
+  const bar = document.getElementById("cartbar");
+  const n = S.cart.length + S.lain.length;
+  bar.hidden = false;
+  bar.innerHTML = `<div class="info">Keranjang: <b>${n} barang</b><br>Total ${rp(totalBelanja())}</div>
+    <button class="btn" id="co">Lanjut checkout</button>`;
+  document.getElementById("co").onclick = () => {
+    if (!utamaDiKeranjang()) { kabar("Pilih dulu satu kado utama: cincin atau logam mulia."); return; }
+    ke("checkout");
+  };
+}
+
+/* ---------- Lab Pengukuran (muncul saat cincin masuk keranjang) ---------- */
+function bukaLab(item) {
+  const ov = document.getElementById("overlay");
+  const terakhir = document.activeElement;
+  /* Kalibrasi pakai sisi PENDEK kartu standar (53,98 mm) supaya muat di layar HP. */
+  const SISI_PENDEK = 53.98;
+  let pxPerMm = null, cardW = Math.min(240, window.innerWidth - 120), ringD = 60;
+  const tutup = () => { ov.hidden = true; ov.innerHTML = ""; document.removeEventListener("keydown", esc_); toko(); if (terakhir) try { terakhir.focus(); } catch (e) {} };
+  const esc_ = e => { if (e.key === "Escape") { simpan({ metode: "dilewati" }); } };
+  document.addEventListener("keydown", esc_);
+  const simpan = data => {
+    S.cincin = data; item.ukuran = data.diameter ? `Ø ${data.diameter} mm` : (data.jari || "belum diukur");
+    save();
+    const p = cari(item.id);
+    kirim("Lab Pengukuran", `Cincin dipilih: ${p.merek} ${p.model}\n` + (data.diameter ? `Diameter dalam: ${data.diameter} mm\nKeliling: ${data.keliling} mm` : `Metode: ${data.metode}${data.jari ? "\nPerkiraan jari: " + data.jari : ""}`));
+    tutup();
+  };
+  const langkah1 = () => {
+    ov.innerHTML = `<section class="card pop">
+      <span class="tag">Misi bonus</span>
+      <h2 id="lab-title" tabindex="-1">Lab pengukuran agen</h2>
+      <p class="sub">Biar cincinnya pas di jari. Langkah 1: tempel KTP atau kartu ATM ke layar dalam posisi <b>berdiri</b>. Geser sampai lebar kotak sama dengan sisi pendek kartu.</p>
+      <div class="measure" id="ms"><div class="ktp" id="ktp" style="width:${cardW}px;height:170px">sisi pendek kartu</div></div>
+      <label class="lbl" for="sl">Lebar kotak</label>
+      <input type="range" id="sl" min="120" max="400" step="1" value="${cardW}">
+      <div class="row" style="margin-top:10px">
+        <button class="btn ghost" id="skip">Lewati</button>
+        <button class="btn" id="ok1">Sudah pas</button>
+      </div>
+    </section>`;
+    const sl = document.getElementById("sl"), k = document.getElementById("ktp");
+    sl.max = Math.floor(document.getElementById("ms").clientWidth - 8);
+    sl.oninput = () => { cardW = +sl.value; k.style.width = cardW + "px"; };
+    document.getElementById("ok1").onclick = () => { pxPerMm = cardW / SISI_PENDEK; langkah2(); };
+    document.getElementById("skip").onclick = () => simpan({ metode: "dilewati" });
+    document.getElementById("lab-title").focus();
+  };
+  const langkah2 = () => {
+    ringD = Math.round(17 * pxPerMm);
+    ov.innerHTML = `<section class="card pop">
+      <span class="tag">Misi bonus · langkah 2</span>
+      <h2 id="lab-title" tabindex="-1">Taruh cincinmu di layar</h2>
+      <p class="sub">Pakai cincin yang biasa kamu pakai di jari manis. Geser sampai lingkaran pas dengan sisi dalam cincin.</p>
+      <div class="measure" style="min-height:${Math.max(220, 32 * pxPerMm)}px"><div class="ring" id="rg" style="width:${ringD}px;height:${ringD}px"></div></div>
+      <label class="lbl" for="rs">Ukuran lingkaran</label>
+      <input type="range" id="rs" min="${Math.round(12 * pxPerMm)}" max="${Math.round(25 * pxPerMm)}" step="1" value="${ringD}">
+      <div class="row" style="margin-top:10px">
+        <button class="btn ghost" id="np">Aku nggak punya cincin</button>
+        <button class="btn" id="ok2">Pas</button>
+      </div>
+    </section>`;
+    const rs = document.getElementById("rs"), rg = document.getElementById("rg");
+    rs.oninput = () => { ringD = +rs.value; rg.style.width = rg.style.height = ringD + "px"; };
+    document.getElementById("ok2").onclick = () => { const d = ringD / pxPerMm; simpan({ metode: "kalibrasi layar", diameter: d.toFixed(1), keliling: (d * Math.PI).toFixed(1) }); };
+    document.getElementById("np").onclick = langkahJari;
+    document.getElementById("lab-title").focus();
+  };
+  const langkahJari = () => {
+    ov.innerHTML = `<section class="card pop">
+      <h2 id="lab-title" tabindex="-1">Kira-kira jari kamu</h2>
+      <p class="sub">Dibanding teman-teman cewekmu, jari manismu termasuk:</p>
+      <div class="chips">${["Kecil", "Sedang", "Besar", "Nggak tahu"].map(j => `<button class="chip" data-j="${j}">${j}</button>`).join("")}</div>
+    </section>`;
+    ov.querySelectorAll("[data-j]").forEach(b => b.onclick = () => simpan({ metode: "perkiraan", jari: b.dataset.j }));
+    document.getElementById("lab-title").focus();
+  };
+  ov.hidden = false;
+  langkah1();
+}
+
+/* ---------- Checkout ---------- */
+function barisItem(c) {
+  const p = cari(c.id);
+  const img = p.gambar ? `<img src="${esc(p.gambar)}" alt="" width="64" height="64">` : `<div class="ph" aria-hidden="true">🪙</div>`;
+  return `<div class="li">${img}<div class="t"><b>${esc(p.merek)}</b> ${esc(p.model)}<br>${[c.warna, c.ukuran && "Ukuran " + c.ukuran].filter(Boolean).map(esc).join(" · ")}<br><b>${rp(p.harga)}</b></div></div>`;
+}
+function checkout() {
+  $app.innerHTML = `
+  <section class="card pop">
+    ${progres("checkout")}
+    <span class="tag">Misi 6 dari 7 · checkout</span>
+    <h2>Cek pesananmu</h2>
+    <div class="list">
+      ${S.cart.map(barisItem).join("")}
+      ${S.lain.map(l => `<div class="li"><div class="ph" aria-hidden="true">✍️</div><div class="t"><b>${esc(l.nama)}</b><br><b>${rp(l.harga)}</b></div></div>`).join("")}
+    </div>
+    <div class="total"><span>Total</span><span>${rp(totalBelanja())}</span></div>
+    <div class="total" style="font-weight:400"><span>Sisa saldo masuk celengan 🐷</span><span>${rp(sisaSaldo())}</span></div>
+    <div class="row" style="margin-top:14px">
+      <button class="btn ghost" id="back">Ubah belanjaan</button>
+      <button class="btn" id="pay">Bayar pakai saldo</button>
+    </div>
+  </section>`;
+  document.getElementById("back").onclick = () => ke("toko");
+  document.getElementById("pay").onclick = () => { kirim("6/7 CHECKOUT", laporanCheckout()); ke("wish"); };
+}
+function laporanCheckout() {
+  const L = [];
+  const u = utamaDiKeranjang(), pu = u && cari(u.id);
+  L.push(`Saldo: ${rp(SALDO)}`);
+  if (pu) L.push(`\nKADO UTAMA: ${KATEGORI[pu.kategori]} ${pu.merek} ${pu.model}${u.warna ? ", " + u.warna : ""}: ${rp(pu.harga)}\n  ${pu.url}`);
+  if (pu && pu.kategori === "cincin") L.push(S.cincin && S.cincin.diameter ? `  Ukuran: diameter dalam ${S.cincin.diameter} mm (keliling ${S.cincin.keliling} mm)` : `  Ukuran: ${S.cincin ? (S.cincin.jari || S.cincin.metode) : "belum diukur"}`);
+  let n = 1;
+  S.cart.filter(c => c !== u).forEach(c => { const p = cari(c.id); L.push(`\nPELENGKAP ${n++}: ${KATEGORI[p.kategori]} ${p.merek} ${p.model}${c.warna ? ", " + c.warna : ""}${c.ukuran ? ", ukuran " + c.ukuran : ""}: ${rp(p.harga)}\n  ${p.url}`); });
+  S.lain.forEach(l => L.push(`\nPELENGKAP ${n++}: ✍️ ${l.nama}: ${rp(l.harga)}\n  ${l.link || "(tanpa link)"}`));
+  L.push(`\nTotal ${rp(totalBelanja())} | sisa ${rp(sisaSaldo())}`);
+  if (S.dilirik.length) L.push("\nDILIRIK (tidak jadi dibeli):\n" + S.dilirik.map(d => `  ${d.nama} ${rp(d.harga)} (${d.alasan})`).join("\n"));
+  L.push(`\nUkuran dari kartu agen: baju ${S.kartu.baju}, sepatu ${S.kartu.sepatu}, warna favorit ${S.kartu.warna}`);
+  return L.join("\n");
+}
+
+/* ---------- 6. Wish Jar ---------- */
+function wish() {
+  $app.innerHTML = `
+  <section class="card pop">
+    ${progres("wish")}
+    <span class="tag">Misi 7 dari 7</span>
+    <h2>Toples harapan 🫙</h2>
+    <p class="sub">Misi terakhir. Tulis satu harapan kamu buat tahun ini.</p>
+    <label class="lbl" for="w">Harapanku</label>
+    <textarea id="w" placeholder="Tulis di sini">${esc(S.wish)}</textarea>
+    <p class="err" id="err"></p>
+    <button class="btn block" id="next">Masukkan ke toples</button>
+  </section>`;
+  const w = document.getElementById("w");
+  w.oninput = () => { S.wish = w.value; save(); document.getElementById("err").textContent = ""; };
+  document.getElementById("next").onclick = () => {
+    if (!w.value.trim()) { document.getElementById("err").textContent = "Satu harapan aja, boleh pendek."; return; }
+    S.selesai = true;
+    kirim("7/7 Toples Harapan", `Harapan: ${w.value.trim()}`);
+    kirimFinal();
+    ke("end");
+  };
+}
+
+/* ---------- Ending ---------- */
+function end() {
+  $app.innerHTML = `
+  <section class="card pop center">
+    <div style="font-size:2.6rem" aria-hidden="true">🎉🌷</div>
+    <h1>Misi selesai</h1>
+    <p class="sub">Makasih, Agen ${esc(NAMA)}. Laporanmu sudah diterima markas.<br>Tunggu kabar selanjutnya ya.</p>
+    <p class="note">Lencana: Agen Kesayangan Markas 🌷</p>
+  </section>`;
+  if (!reduceMotion) {
+    const emo = ["🌷", "🌸", "💗", "✨"]; let n = 0;
+    const t = setInterval(() => {
+      const s = document.createElement("span"); s.className = "petal"; s.textContent = emo[n % emo.length];
+      s.style.left = Math.random() * 100 + "vw"; s.style.animationDuration = (4 + Math.random() * 3) + "s";
+      document.body.appendChild(s); setTimeout(() => s.remove(), 7500);
+      if (++n > 40) clearInterval(t);
+    }, 150);
+    bersihkan = () => clearInterval(t);
+  }
+}
+
+/* ---------- start ---------- */
+if (!MODE_TES) kirimAntrian();
+if (!PRODUK.length) { $app.innerHTML = `<section class="card center"><h1>Katalog belum termuat</h1><p class="sub">File data/kado-katalog.js tidak ditemukan.</p></section>`; }
+else { if (S.selesai) S.stage = "end"; animasiMasuk(); render(); }
+</script>
+</body>
+</html>
