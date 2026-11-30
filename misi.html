@@ -175,7 +175,7 @@
     .progress i { transition: none; }
   }
   /* Hitung cepat */
-  .q-hitung { font-weight: 700; font-size: clamp(1.3rem, 7vw, 2rem); white-space: nowrap; text-align: center; margin: 10px 0 16px; padding: 22px 12px; background: #fff7fa; border-radius: 16px; border: 2px solid var(--blush); letter-spacing: .5px; font-variant-numeric: tabular-nums; }
+  .q-hitung { font-weight: 700; font-size: clamp(1.05rem, 5.6vw, 2rem); white-space: nowrap; text-align: center; margin: 10px 0 16px; padding: 22px 12px; background: #fff7fa; border-radius: 16px; border: 2px solid var(--blush); letter-spacing: .5px; font-variant-numeric: tabular-nums; }
   .opsi { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .opsi button { min-height: 56px; border-radius: 16px; border: 2px solid var(--blush-line); background: #fff; font-size: 1.3rem; font-weight: 700; }
   .opsi button:hover:not(:disabled) { border-color: var(--rose); background: var(--blush); }
@@ -223,13 +223,18 @@ const PERTANYAAN = [
   { a: "Warna kalem 🤍", b: "Warna berani ❤️" },
   { a: "Kejutan romantis 💐", b: "Hadiah yang praktis 🧰", skor: ["cincin", "lm"] },
 ];
+/* Jackpot: muncul 2× per game (kalau belum tertangkap), mantul ke dinding & memantul naik-turun, arahnya suka berubah.
+   Tertangkap = saldo langsung penuh dan game selesai. */
+const JACKPOT = { e: "💎", k: "jackpot", jp: true };
+const JACKPOT_MUNCUL = [[4, 8], [11, 15]];   /* rentang detik kemunculan */
 
 /* Game Tangkap = cari saldo belanja. Saldo hasil game dipakai di toko (misi 6). */
-const SALDO_AWAL = 1000000;   /* modal awal; saldo boleh turun sampai minus kena bom */
+const SALDO_AWAL = 0;         /* game mulai dari saldo 0; boleh turun sampai minus kena bom */
 const SALDO_MAKS = SALDO;     /* batas atas = 4 juta */
+const NILAI_TANGKAP = 100000;   /* semua barang nilainya sama */
 const BENDA = [
-  { e: "💍", k: "cincin", v: 300000 }, { e: "🪙", k: "lm", v: 300000 }, { e: "👟", k: "sepatu", v: 200000 },
-  { e: "👜", k: "tas", v: 200000 }, { e: "🥤", k: "tumbler", v: 150000 }, { e: "🧥", k: "cardigan", v: 150000 },
+  { e: "💍", k: "cincin", v: NILAI_TANGKAP }, { e: "🪙", k: "lm", v: NILAI_TANGKAP }, { e: "👟", k: "sepatu", v: NILAI_TANGKAP },
+  { e: "👜", k: "tas", v: NILAI_TANGKAP }, { e: "🥤", k: "tumbler", v: NILAI_TANGKAP }, { e: "🧥", k: "cardigan", v: NILAI_TANGKAP },
   { e: "💣", k: "bom", v: -1000000 }, { e: "💣", k: "bom", v: -1000000 }, { e: "💣", k: "bom", v: -1000000 },
 ];
 
@@ -492,8 +497,8 @@ function tangkap() {
     ${progres("tangkap")}
     <span class="tag">Misi 3 dari 8</span>
     <h2>Tangkap saldo belanja</h2>
-    <p class="sub">Geser keranjang (jari, mouse, atau tombol panah). Setiap barang yang ditangkap nambah saldo belanja buat misi 6. Awas 💣, saldonya berkurang!</p>
-    <p class="note" style="margin:-8px 0 12px">💍🪙 +300rb · 👟👜 +200rb · 🥤🧥 +150rb · 💣 −1 juta · maksimal ${rp(SALDO_MAKS)}</p>
+    <p class="sub">Geser keranjang (jari, mouse, atau tombol panah). Setiap barang yang ditangkap nambah saldo belanja buat misi 6. Awas 💣, saldonya berkurang! Kalau bisa tangkap 💎 jackpot, saldo langsung penuh.</p>
+    <p class="note" style="margin:-8px 0 12px">Semua barang +100rb · 💣 −1 juta · 💎 jackpot = ${rp(SALDO_MAKS)} langsung</p>
     <div class="hud"><span>Saldo: <b id="skor" style="color:var(--rose)">${rp(SALDO_AWAL)}</b></span><span id="waktu">${DURASI_TANGKAP} detik</span></div>
     <div class="game-wrap"><canvas id="catch" aria-label="Area permainan tangkap barang" role="img"></canvas></div>
     <div class="row" style="margin-top:14px">
@@ -505,13 +510,19 @@ function tangkap() {
   const ukur = () => { dpr = window.devicePixelRatio || 1; W = cv.clientWidth; H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); };
   ukur();
   const basket = { x: W / 2, w: 56 };
-  let items = [], jalan = false, raf, mulai, spawnT = 0, last;
+  let items = [], jalan = false, raf, mulai, spawnT = 0, last, kenaJackpot = false;
+  const jadwalJp = JACKPOT_MUNCUL.map(([a, b]) => a + Math.random() * (b - a));
+  if (MODE_TES) window.__tangkap = () => ({ items, basket, W, H });   /* untuk tes otomatis saja */
   const hitung = {}; let saldo = SALDO_AWAL, efek = [];
   const singkat = n => (n < 0 ? "−" : "+") + "Rp" + (Math.abs(n) >= 1e6 ? Math.abs(n / 1e6) + "jt" : Math.abs(n / 1000) + "rb");
   const gambar = () => {
     ctx.clearRect(0, 0, W, H);
     ctx.font = "30px 'Segoe UI Emoji', 'Apple Color Emoji', sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    items.forEach(it => ctx.fillText(it.e, it.x, it.y));
+    items.forEach(it => {
+      if (!it.jp) return ctx.fillText(it.e, it.x, it.y);
+      ctx.save(); ctx.font = "34px 'Segoe UI Emoji', 'Apple Color Emoji', sans-serif";
+      ctx.shadowColor = "#ffd54f"; ctx.shadowBlur = 18; ctx.fillText(it.e, it.x, it.y); ctx.restore();
+    });
     /* teks +Rp / −Rp yang melayang sebentar di atas keranjang */
     ctx.font = "700 16px 'Segoe UI', sans-serif";
     efek.forEach(f => { ctx.globalAlpha = Math.max(0, f.t / 0.9); ctx.fillStyle = f.v < 0 ? "#b71c1c" : "#2e7d32"; ctx.fillText(singkat(f.v), f.x, f.y); });
@@ -533,14 +544,32 @@ function tangkap() {
       items.push({ ...b, x: 24 + Math.random() * (W - 48), y: -20, speed: (170 + Math.random() * 120) * (1 + lv), vx: Math.random() < 0.45 ? (Math.random() - 0.5) * 170 : 0 });
       spawnT = 0.5 - lv * 0.24;
     }
+    const lewat = DURASI_TANGKAP - sisa;
+    if (jadwalJp.length && lewat >= jadwalJp[0] && !items.some(it => it.jp)) {
+      jadwalJp.shift();
+      items.push({ ...JACKPOT, x: 30 + Math.random() * (W - 60), y: -20, speed: 170, vx: (Math.random() < 0.5 ? -1 : 1) * (260 + Math.random() * 80), mantul: 3, belok: 0.4 });
+    }
     items.forEach(it => {
+      if (it.jp) {
+        /* mantul naik dari 3/4 tinggi layar beberapa kali sebelum boleh jatuh ke keranjang */
+        if (it.speed > 0 && it.mantul > 0 && it.y > H * 0.72) { it.speed = -(150 + Math.random() * 80); it.mantul--; }
+        else if (it.speed < 0 && it.y < H * 0.25) it.speed = 170 + Math.random() * 90;
+        it.belok -= dt;
+        if (it.belok <= 0) { it.vx = (Math.random() < 0.5 ? -1 : 1) * (240 + Math.random() * 120); it.belok = 0.3 + Math.random() * 0.4; }
+      }
       it.y += it.speed * dt; it.x += it.vx * dt;
       if (it.x < 18 || it.x > W - 18) { it.vx = -it.vx; it.x = Math.max(18, Math.min(W - 18, it.x)); }
     });
     efek.forEach(f => { f.t -= dt; f.y -= 40 * dt; }); efek = efek.filter(f => f.t > 0);
     items = items.filter(it => {
-      if (it.y > H - 40 && it.y < H - 10 && Math.abs(it.x - basket.x) < basket.w / 2 + 6) {
+      if (it.y > H - 40 && it.y < H - 10 && Math.abs(it.x - basket.x) < basket.w / 2 + (it.jp ? -6 : 6)) {
         hitung[it.k] = (hitung[it.k] || 0) + 1;
+        if (it.jp) {
+          kenaJackpot = true; saldo = SALDO_MAKS;
+          efek.push({ v: SALDO_MAKS, x: basket.x, y: H - 50, t: 0.9 });
+          document.getElementById("skor").textContent = rp(saldo);
+          return false;
+        }
         saldo = Math.min(SALDO_MAKS, saldo + it.v);
         efek.push({ v: it.v, x: basket.x, y: H - 50, t: 0.9 });
         const sk = document.getElementById("skor"); sk.textContent = rp(saldo); sk.style.color = it.v < 0 ? "var(--warn)" : "var(--rose)";
@@ -549,7 +578,7 @@ function tangkap() {
       return it.y < H + 30;
     });
     gambar();
-    if (sisa <= 0) return selesai();
+    if (sisa <= 0 || kenaJackpot) return selesai();
     raf = requestAnimationFrame(loop);
   };
   const geser = clientX => { const r = cv.getBoundingClientRect(); basket.x = Math.max(basket.w / 2, Math.min(W - basket.w / 2, clientX - r.left)); if (!jalan) gambar(); };
@@ -571,20 +600,20 @@ function tangkap() {
   const selesai = () => {
     cancelAnimationFrame(raf); jalan = false;
     /* saldo minimal = harga kado utama termurah; kurang dari itu harus main ulang */
-    const minimal = Math.min(...PRODUK.filter(p => UTAMA.includes(p.kategori) && p.tersedia !== false).map(p => p.harga), SALDO_AWAL);
+    const minimal = Math.min(...PRODUK.filter(p => UTAMA.includes(p.kategori) && p.tersedia !== false).map(p => p.harga));
     const lolos = saldo >= minimal;
     S.tangkapCoba = (S.tangkapCoba || 0) + 1;
     S.tangkap = hitung; S.saldo = saldo; save();
-    const urut = Object.entries(hitung).filter(([k]) => k !== "bom").sort((a, b) => b[1] - a[1]);
+    const urut = Object.entries(hitung).filter(([k]) => k !== "bom" && k !== "jackpot").sort((a, b) => b[1] - a[1]);
     kirim("3/8 Tangkap Saldo",
       `Percobaan ke-${S.tangkapCoba}: saldo ${rp(saldo)}${lolos ? "" : " (kurang, main ulang)"} (modal awal ${rp(SALDO_AWAL)}, maksimal ${rp(SALDO_MAKS)})\n` +
       (urut.length ? urut.map(([k, n]) => `${KATEGORI[k] || k}: ${n}`).join("\n") : "Tidak ada barang yang ditangkap") +
-      `\n💣 Bom tertangkap: ${hitung.bom || 0}`);
+      `\n💣 Bom tertangkap: ${hitung.bom || 0}` + (kenaJackpot ? "\n💎 JACKPOT tertangkap! Saldo langsung penuh." : ""));
     bersihkan();
     $app.querySelector(".game-wrap").insertAdjacentHTML("afterend", `
       <div class="saldo-box" style="margin-top:14px"><span>Saldo belanja kamu</span><b${saldo < 0 ? ' style="color:var(--warn)"' : ""}>${rp(saldo)}</b></div>
       <p class="note">${!lolos ? `Yah, saldonya ${saldo < 0 ? "minus" : "kurang"} 😭 Butuh minimal ${rp(minimal)} buat beli kado utama. Coba lagi ya!`
-        : saldo >= SALDO_MAKS ? "Saldonya penuh, maksimal! 🎉" : "Saldo ini dipakai buat belanja di misi 6."}${hitung.bom ? ` Kena bom ${hitung.bom}×.` : ""}</p>`);
+        : kenaJackpot ? "💎 JACKPOT! Saldonya langsung penuh! 🎉" : saldo >= SALDO_MAKS ? "Saldonya penuh, maksimal! 🎉" : "Saldo ini dipakai buat belanja di misi 6."}${hitung.bom ? ` Kena bom ${hitung.bom}×.` : ""}</p>`);
     go.disabled = false;
     if (lolos) { go.textContent = "Lanjut ke misi 4"; go.onclick = () => ke("hitung"); }
     else { go.textContent = "Main ulang"; go.onclick = () => tangkap(); }
@@ -597,16 +626,34 @@ function tangkap() {
 /* ---------- 4. Hitung Cepat (salah = hukuman selfie) ---------- */
 const RONDE_HITUNG = 5;
 const MIN_KATA = 25;      /* minimal kata untuk hukuman pengganti (tanpa kamera) */
-const WAKTU_HITUNG = 30;   /* detik per soal */
+const MIN_HURUF = 100;    /* minimal huruf (tanpa spasi/tanda baca) untuk hukuman yang sama */
+const WAKTU_HITUNG = 20;   /* detik per soal */
 const acak = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const rand = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 /* Soal bentuk (a × b) + c − d. Semua angka di bawah 10, hasilnya boleh berapa saja (minimal 1). */
-function buatSoal() {
-  let a, b, c, d, benar;
-  do { a = rand(2, 9); b = rand(2, 9); c = rand(1, 9); d = rand(1, 9); benar = a * b + c - d; } while (benar < 1);
-  const pilihan = new Set([benar]);
-  while (pilihan.size < 4) { const x = benar + rand(-5, 5); if (x > 0) pilihan.add(x); }
-  return { tanya: `(${a} × ${b}) + ${c} − ${d} = ?`, benar, pilihan: acak([...pilihan]) };
+/* Semua angka di soal tetap 1 digit (di bawah 10), tapi bentuknya makin susah tiap ronde.
+   "jebakan" = hasil kalau dihitung asal dari kiri ke kanan (lupa kali dulu), dipakai jadi pilihan pengecoh. */
+const BENTUK_SOAL = [
+  () => { const [a, b, c, d] = [rand(3, 9), rand(3, 9), rand(1, 9), rand(1, 9)];
+    return { tanya: `(${a} × ${b}) + ${c} − ${d}`, benar: a * b + c - d, jebakan: a * (b + c) - d }; },
+  () => { const [a, b, c, d] = [rand(1, 9), rand(3, 9), rand(3, 9), rand(1, 9)];
+    return { tanya: `${a} + ${b} × ${c} − ${d}`, benar: a + b * c - d, jebakan: (a + b) * c - d }; },
+  () => { const [a, b, c, d, e] = [rand(4, 9), rand(4, 9), rand(2, 9), rand(2, 9), rand(1, 9)];
+    return { tanya: `(${a} × ${b}) − (${c} × ${d}) + ${e}`, benar: a * b - c * d + e, jebakan: a * b - c * d - e }; },
+  () => { const [a, b, c, d] = [rand(3, 9), rand(2, 9), rand(2, 9), rand(2, 9)];
+    return { tanya: `${a} × (${b} + ${c}) − ${d}`, benar: a * (b + c) - d, jebakan: a * b + c - d }; },
+  () => { const [a, b, c, d, e] = [rand(2, 9), rand(2, 9), rand(3, 9), rand(2, 9), rand(2, 9)];
+    return { tanya: `(${a} + ${b}) × ${c} − ${d} × ${e}`, benar: (a + b) * c - d * e, jebakan: ((a + b) * c - d) * e }; },
+];
+function buatSoal(ronde) {
+  const bentuk = BENTUK_SOAL[Math.min(ronde, BENTUK_SOAL.length - 1)];
+  let s; do { s = bentuk(); } while (s.benar < 1 || s.jebakan === s.benar);
+  /* pengecoh dibuat mirip: beda tipis (±1, ±2, ±10) dan hasil jebakan */
+  const pilihan = new Set([s.benar]);
+  if (s.jebakan > 0) pilihan.add(s.jebakan);
+  for (const x of acak([s.benar + 1, s.benar - 1, s.benar + 2, s.benar - 2, s.benar + 10, s.benar - 10])) { if (pilihan.size >= 4) break; if (x > 0) pilihan.add(x); }
+  while (pilihan.size < 4) { const x = s.benar + rand(-6, 6); if (x > 0) pilihan.add(x); }
+  return { tanya: s.tanya + " = ?", benar: s.benar, pilihan: acak([...pilihan]) };
 }
 function hitung() {
   S.hitung = S.hitung || { hasil: [], foto: 0 };
@@ -616,7 +663,7 @@ function hitung() {
     kirim("4/8 Hitung Cepat", `Benar ${benar} dari ${RONDE_HITUNG}\nFoto hukuman: ${h.foto}\n\n` + h.hasil.map((r, k) => `${k + 1}. ${r.tanya} Jawab: ${r.jawab} (benar: ${r.kunci})`).join("\n"));
     return ke("gosok");
   }
-  const s = buatSoal();
+  const s = buatSoal(i);
   $app.innerHTML = `
   <section class="card pop">
     ${progres("hitung")}
@@ -669,11 +716,11 @@ function hukumanSelfie(alasan, selesai) {
       <div class="selfie"><video id="vid" autoplay playsinline muted></video><span id="hitungmundur" aria-live="assertive"></span></div>
       <p class="err" id="sferr"></p>
       <button class="btn block" id="jepret" disabled>Jepret 📸</button>
-      <button class="btn ghost block" id="tanpa" style="margin-top:10px">Kamera nggak bisa dibuka</button>
+      <button class="btn ghost block" id="tanpa" style="margin-top:10px">${bolehGanti() ? "Kamera nggak bisa dibuka" : "Kirim foto dari kamera HP / galeri"}</button>
     </section>`;
     ov.hidden = false;
     document.getElementById("sf-title").focus();
-    document.getElementById("tanpa").onclick = layarGanti;
+    document.getElementById("tanpa").onclick = () => bolehGanti() ? layarGanti() : layarUnggah();
     try {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error("tidak didukung");
       stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: { ideal: 720 } }, audio: false });
@@ -684,8 +731,55 @@ function hukumanSelfie(alasan, selesai) {
         const t = setInterval(() => { n--; if (n > 0) { hm.textContent = n; return; } clearInterval(t); hm.textContent = ""; ambil(v); }, 800);
       };
     } catch (e) {
-      document.getElementById("sferr").textContent = "Kamera belum diizinkan atau tidak tersedia. Izinkan kamera di browser, atau pilih hukuman pengganti.";
+      document.getElementById("sferr").textContent = bolehGanti()
+        ? "Kamera belum diizinkan atau tidak tersedia. Izinkan kamera di browser, atau pilih hukuman pengganti (cuma bisa sekali)."
+        : "Kamera belum diizinkan atau tidak tersedia. Hukuman pengganti sudah dipakai, jadi kirim fotonya lewat tombol di bawah.";
     }
+  };
+  /* Hukuman pengganti (tanpa foto) cuma boleh sekali; sesudahnya wajib kirim foto. */
+  const bolehGanti = () => !(S.hitung.ganti >= 1);
+  const setorFoto = foto => {
+    S.hitung.foto = (S.hitung.foto || 0) + 1; save();
+    kirim("Hukuman Selfie 📸", alasan, foto);
+    tutup();
+  };
+  const pratinjau = (foto, w, hgt, ulang) => {
+    ov.innerHTML = `<section class="card pop center">
+      <h2 id="sf-title" tabindex="-1">Hasilnya begini 😆</h2>
+      <img src="${foto}" alt="Foto selfie hukuman" width="${w}" height="${hgt}" style="width:100%;height:auto;border-radius:16px;margin:10px 0">
+      <div class="row"><button class="btn ghost" id="ulang">Foto ulang</button><button class="btn" id="setor">Done</button></div>
+    </section>`;
+    document.getElementById("sf-title").focus();
+    document.getElementById("ulang").onclick = ulang;
+    document.getElementById("setor").onclick = () => setorFoto(foto);
+  };
+  /* Kamera di web gagal: pakai input file. Di HP, capture="user" langsung membuka kamera depan bawaan. */
+  const layarUnggah = () => {
+    stop();
+    ov.innerHTML = `<section class="card pop center">
+      <span class="tag">Hukuman</span>
+      <h2 id="sf-title" tabindex="-1">Tetap harus selfie! 📸</h2>
+      <p class="sub">Hukuman pengganti sudah kamu pakai sekali. Sekarang wajib kirim foto: buka kamera HP atau pilih foto dari galeri.</p>
+      <input type="file" id="unggah" accept="image/*" capture="user" class="sr-only">
+      <label for="unggah" class="btn block" style="cursor:pointer">Ambil / pilih foto 📷</label>
+      <p class="err" id="sferr"></p>
+      <button class="btn ghost block" id="cobaLagi" style="margin-top:10px">Coba kamera web lagi</button>
+    </section>`;
+    document.getElementById("sf-title").focus();
+    document.getElementById("cobaLagi").onclick = layarKamera;
+    document.getElementById("unggah").onchange = e => {
+      const f = e.target.files && e.target.files[0]; if (!f) return;
+      const img = new Image(), url = URL.createObjectURL(f);
+      img.onload = () => {
+        const w = 480, hgt = Math.round(w * img.naturalHeight / img.naturalWidth);
+        const c = document.createElement("canvas"); c.width = w; c.height = hgt;
+        c.getContext("2d").drawImage(img, 0, 0, w, hgt);
+        URL.revokeObjectURL(url);
+        pratinjau(c.toDataURL("image/jpeg", 0.8), w, hgt, layarUnggah);
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); document.getElementById("sferr").textContent = "Fotonya nggak bisa dibuka. Coba foto lain ya."; };
+      img.src = url;
+    };
   };
   const ambil = v => {
     const w = 480, hgt = Math.round(w * (v.videoHeight || 640) / (v.videoWidth || 480));
@@ -693,42 +787,33 @@ function hukumanSelfie(alasan, selesai) {
     const ctx = c.getContext("2d"); ctx.translate(w, 0); ctx.scale(-1, 1); ctx.drawImage(v, 0, 0, w, hgt);
     const foto = c.toDataURL("image/jpeg", 0.8);
     stop();
-    ov.innerHTML = `<section class="card pop center">
-      <h2 id="sf-title" tabindex="-1">Hasilnya begini 😆</h2>
-      <img src="${foto}" alt="Foto selfie hukuman" width="${w}" height="${hgt}" style="width:100%;height:auto;border-radius:16px;margin:10px 0">
-      <div class="row"><button class="btn ghost" id="ulang">Foto ulang</button><button class="btn" id="setor">Done</button></div>
-    </section>`;
-    document.getElementById("sf-title").focus();
-    document.getElementById("ulang").onclick = layarKamera;
-    document.getElementById("setor").onclick = () => {
-      S.hitung.foto = (S.hitung.foto || 0) + 1; save();
-      kirim("Hukuman Selfie 📸", alasan, foto);
-      tutup();
-    };
+    pratinjau(foto, w, hgt, layarKamera);
   };
   const layarGanti = () => {
     stop();
     ov.innerHTML = `<section class="card pop">
       <h2 id="sf-title" tabindex="-1">Hukuman pengganti</h2>
-      <p class="sub">Karena kamera nggak bisa, ganti hukumannya: ungkapin perasaan kamu ke markas, minimal ${MIN_KATA} kata.</p>
+      <p class="sub">Karena kamera nggak bisa, ganti hukumannya: ungkapin perasaan kamu ke markas, minimal ${MIN_KATA} kata dan ${MIN_HURUF} huruf. Pengganti ini cuma bisa dipakai sekali, hukuman berikutnya wajib foto.</p>
       <label class="lbl" for="gb">Ungkapan perasaan kamu</label>
       <textarea id="gb" placeholder="Tulis yang jujur dari hati" style="min-height:140px"></textarea>
-      <p class="note" id="gcount" aria-live="polite">0 / ${MIN_KATA} kata</p>
+      <p class="note" id="gcount" aria-live="polite">0 / ${MIN_KATA} kata · 0 / ${MIN_HURUF} huruf</p>
       <p class="err" id="gerr"></p>
       <button class="btn block" id="gkirim">Done</button>
     </section>`;
     document.getElementById("sf-title").focus();
     const gb = document.getElementById("gb");
     const jumlahKata = () => gb.value.trim().split(/\s+/).filter(Boolean).length;
+    const jumlahHuruf = () => (gb.value.match(/\p{L}/gu) || []).length;   /* huruf saja, tanpa spasi/angka/tanda baca */
     gb.oninput = () => {
-      const n = jumlahKata();
-      document.getElementById("gcount").textContent = `${n} / ${MIN_KATA} kata`;
+      document.getElementById("gcount").textContent = `${jumlahKata()} / ${MIN_KATA} kata · ${jumlahHuruf()} / ${MIN_HURUF} huruf`;
       document.getElementById("gerr").textContent = "";
     };
     document.getElementById("gkirim").onclick = () => {
-      const n = jumlahKata();
+      const n = jumlahKata(), h = jumlahHuruf();
       if (n < MIN_KATA) { document.getElementById("gerr").textContent = `Masih ${n} kata. Tambah ${MIN_KATA - n} kata lagi ya.`; return; }
-      kirim("Hukuman (tanpa kamera)", `${alasan}\nUngkapan perasaan (${n} kata): ${gb.value.trim()}`);
+      if (h < MIN_HURUF) { document.getElementById("gerr").textContent = `Masih ${h} huruf. Tambah ${MIN_HURUF - h} huruf lagi ya.`; return; }
+      S.hitung.ganti = 1; save();
+      kirim("Hukuman (tanpa kamera)", `${alasan}\nUngkapan perasaan (${n} kata, ${h} huruf): ${gb.value.trim()}`);
       tutup();
     };
   };
@@ -801,7 +886,7 @@ let tabAktif = null;
 const UTAMA = ["cincin", "lm"], PELENGKAP = ["sepatu", "tas", "tumbler", "cardigan", "lain"];
 function hargaItem(c) { if (c.lain) return Number(c.harga) || 0; const p = cari(c.id); return p ? p.harga : 0; }
 function totalBelanja() { return S.cart.reduce((a, c) => a + hargaItem(c), 0) + S.lain.reduce((a, l) => a + (Number(l.harga) || 0), 0); }
-function saldoBelanja() { return S.saldo || SALDO; }   /* hasil game Tangkap; versi lama tanpa game = 4 juta */
+function saldoBelanja() { return typeof S.saldo === "number" ? S.saldo : SALDO; }   /* hasil game Tangkap; versi lama tanpa game = 4 juta */
 function sisaSaldo() { return saldoBelanja() - totalBelanja(); }
 function utamaDiKeranjang() { return S.cart.find(c => UTAMA.includes((cari(c.id) || {}).kategori)); }
 function jumlahPelengkap() { return S.cart.filter(c => PELENGKAP.includes((cari(c.id) || {}).kategori)).length + S.lain.length; }
