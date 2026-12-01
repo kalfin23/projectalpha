@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Misi Rahasia 🎁</title>
 <link rel="shortcut icon" href="images/gift.png" type="image/x-icon">
 <!--
@@ -31,7 +31,7 @@
     min-height: 100vh;
     background: var(--bg);
     color: var(--ink);
-    padding: 16px 16px 120px;
+    padding: 16px 16px calc(120px + env(safe-area-inset-bottom));
     overflow-x: hidden;
   }
   button, input, select, textarea { font-family: inherit; font-size: 1rem; color: inherit; }
@@ -111,7 +111,7 @@
 
   /* Tangkap */
   .game-wrap { position: relative; border-radius: 18px; overflow: hidden; background: #fff7fa; border: 2px solid var(--blush); touch-action: none; }
-  canvas#catch { display: block; width: 100%; height: 380px; }
+  canvas#catch { display: block; width: 100%; height: 380px; height: min(380px, 62svh); }
   .hud { display: flex; justify-content: space-between; font-weight: 600; color: var(--ink-soft); margin-bottom: 8px; }
 
   /* Kartu gosok */
@@ -230,7 +230,7 @@ const JACKPOT_MUNCUL = [[4, 8], [11, 15]];   /* rentang detik kemunculan */
 
 /* Game Tangkap = cari saldo belanja. Saldo hasil game dipakai di toko (misi 6). */
 const SALDO_AWAL = 0;         /* game mulai dari saldo 0; boleh turun sampai minus kena bom */
-const SALDO_MAKS = SALDO;     /* batas atas = 4 juta */
+const NILAI_JACKPOT = SALDO;  /* jackpot +4 juta; saldo tidak dibatasi, tergantung hasil tangkapan */
 const NILAI_TANGKAP = 100000;   /* semua barang nilainya sama */
 const BENDA = [
   { e: "💍", k: "cincin", v: NILAI_TANGKAP }, { e: "🪙", k: "lm", v: NILAI_TANGKAP }, { e: "👟", k: "sepatu", v: NILAI_TANGKAP },
@@ -497,13 +497,13 @@ function tangkap() {
     ${progres("tangkap")}
     <span class="tag">Misi 3 dari 8</span>
     <h2>Tangkap saldo belanja</h2>
-    <p class="sub">Geser keranjang (jari, mouse, atau tombol panah). Setiap barang yang ditangkap nambah saldo belanja buat misi 6. Awas 💣, saldonya berkurang! Kalau bisa tangkap 💎 jackpot, saldo langsung penuh.</p>
-    <p class="note" style="margin:-8px 0 12px">Semua barang +100rb · 💣 −1 juta · 💎 jackpot = ${rp(SALDO_MAKS)} langsung</p>
+    <p class="sub">Geser keranjang (jari, mouse, atau tombol panah). Setiap barang yang ditangkap nambah saldo belanja buat misi 6. Awas 💣, saldonya berkurang! Kalau bisa tangkap 💎 jackpot, saldo langsung nambah ${rp(NILAI_JACKPOT)} dan game selesai.</p>
+    <p class="note" style="margin:-8px 0 12px">Semua barang +100rb · 💣 −1 juta · 💎 jackpot +${rp(NILAI_JACKPOT)} · saldo tidak dibatasi</p>
     <div class="hud"><span>Saldo: <b id="skor" style="color:var(--rose)">${rp(SALDO_AWAL)}</b></span><span id="waktu">${DURASI_TANGKAP} detik</span></div>
-    <div class="game-wrap"><canvas id="catch" aria-label="Area permainan tangkap barang" role="img"></canvas></div>
-    <div class="row" style="margin-top:14px">
+    <div class="row" style="margin-bottom:12px">
       <button class="btn" id="go">Mulai tangkap</button>
     </div>
+    <div class="game-wrap"><canvas id="catch" aria-label="Area permainan tangkap barang" role="img"></canvas></div>
   </section>`;
   const cv = document.getElementById("catch"), ctx = cv.getContext("2d");
   let W, H, dpr;
@@ -565,12 +565,12 @@ function tangkap() {
       if (it.y > H - 40 && it.y < H - 10 && Math.abs(it.x - basket.x) < basket.w / 2 + (it.jp ? -6 : 6)) {
         hitung[it.k] = (hitung[it.k] || 0) + 1;
         if (it.jp) {
-          kenaJackpot = true; saldo = SALDO_MAKS;
-          efek.push({ v: SALDO_MAKS, x: basket.x, y: H - 50, t: 0.9 });
+          kenaJackpot = true; saldo += NILAI_JACKPOT;
+          efek.push({ v: NILAI_JACKPOT, x: basket.x, y: H - 50, t: 0.9 });
           document.getElementById("skor").textContent = rp(saldo);
           return false;
         }
-        saldo = Math.min(SALDO_MAKS, saldo + it.v);
+        saldo += it.v;
         efek.push({ v: it.v, x: basket.x, y: H - 50, t: 0.9 });
         const sk = document.getElementById("skor"); sk.textContent = rp(saldo); sk.style.color = it.v < 0 ? "var(--warn)" : "var(--rose)";
         return false;
@@ -595,6 +595,7 @@ function tangkap() {
   go.onclick = () => {
     if (jalan) return;
     jalan = true; go.disabled = true; go.textContent = "Lagi main...";
+    go.scrollIntoView({ block: "start", behavior: "smooth" });
     mulai = last = performance.now(); raf = requestAnimationFrame(loop);
   };
   const selesai = () => {
@@ -606,18 +607,19 @@ function tangkap() {
     S.tangkap = hitung; S.saldo = saldo; save();
     const urut = Object.entries(hitung).filter(([k]) => k !== "bom" && k !== "jackpot").sort((a, b) => b[1] - a[1]);
     kirim("3/8 Tangkap Saldo",
-      `Percobaan ke-${S.tangkapCoba}: saldo ${rp(saldo)}${lolos ? "" : " (kurang, main ulang)"} (modal awal ${rp(SALDO_AWAL)}, maksimal ${rp(SALDO_MAKS)})\n` +
+      `Percobaan ke-${S.tangkapCoba}: saldo ${rp(saldo)}${lolos ? "" : " (kurang, main ulang)"} (modal awal ${rp(SALDO_AWAL)}, tanpa batas atas)\n` +
       (urut.length ? urut.map(([k, n]) => `${KATEGORI[k] || k}: ${n}`).join("\n") : "Tidak ada barang yang ditangkap") +
-      `\n💣 Bom tertangkap: ${hitung.bom || 0}` + (kenaJackpot ? "\n💎 JACKPOT tertangkap! Saldo langsung penuh." : ""));
+      `\n💣 Bom tertangkap: ${hitung.bom || 0}` + (kenaJackpot ? "\n💎 JACKPOT tertangkap! +" + rp(NILAI_JACKPOT) : ""));
     bersihkan();
-    $app.querySelector(".game-wrap").insertAdjacentHTML("afterend", `
-      <div class="saldo-box" style="margin-top:14px"><span>Saldo belanja kamu</span><b${saldo < 0 ? ' style="color:var(--warn)"' : ""}>${rp(saldo)}</b></div>
-      <p class="note">${!lolos ? `Yah, saldonya ${saldo < 0 ? "minus" : "kurang"} 😭 Butuh minimal ${rp(minimal)} buat beli kado utama. Coba lagi ya!`
-        : kenaJackpot ? "💎 JACKPOT! Saldonya langsung penuh! 🎉" : saldo >= SALDO_MAKS ? "Saldonya penuh, maksimal! 🎉" : "Saldo ini dipakai buat belanja di misi 6."}${hitung.bom ? ` Kena bom ${hitung.bom}×.` : ""}</p>`);
+    /* hasil di atas tombol (tombol di atas area main) supaya kelihatan di HP */
+    go.closest(".row").insertAdjacentHTML("beforebegin", `
+      <div class="saldo-box"><span>Saldo belanja kamu</span><b${saldo < 0 ? ' style="color:var(--warn)"' : ""}>${rp(saldo)}</b></div>
+      <p class="note" style="margin-bottom:12px">${!lolos ? `Yah, saldonya ${saldo < 0 ? "minus" : "kurang"} 😭 Butuh minimal ${rp(minimal)} buat beli kado utama. Coba lagi ya!`
+        : kenaJackpot ? "💎 JACKPOT! Saldonya nambah " + rp(NILAI_JACKPOT) + "! 🎉" : "Saldo ini dipakai buat belanja di misi 6."}${hitung.bom ? ` Kena bom ${hitung.bom}×.` : ""}</p>`);
     go.disabled = false;
     if (lolos) { go.textContent = "Lanjut ke misi 4"; go.onclick = () => ke("hitung"); }
     else { go.textContent = "Main ulang"; go.onclick = () => tangkap(); }
-    go.focus();
+    go.focus({ preventScroll: true }); $app.querySelector(".saldo-box").scrollIntoView({ block: "center", behavior: "smooth" });
   };
   gambar();
   bersihkan = () => { cancelAnimationFrame(raf); document.removeEventListener("keydown", kunci); window.removeEventListener("resize", ukur); };
