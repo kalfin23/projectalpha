@@ -234,13 +234,19 @@ const SALDO_AWAL = 0;         /* game mulai dari saldo 0; boleh turun sampai min
 const NILAI_JACKPOT = SALDO;  /* jackpot +4 juta; saldo tidak dibatasi, tergantung hasil tangkapan */
 const NILAI_TANGKAP = 100000;   /* semua barang nilainya sama */
 const BENDA = [
-  { e: "💍", k: "cincin", v: NILAI_TANGKAP }, { e: "🪙", k: "lm", v: NILAI_TANGKAP }, { e: "👟", k: "sepatu", v: NILAI_TANGKAP },
+  { e: "💍", k: "cincin", v: NILAI_TANGKAP }, { e: "🍰", k: "makanan", v: NILAI_TANGKAP }, { e: "👟", k: "sepatu", v: NILAI_TANGKAP },
   { e: "👜", k: "tas", v: NILAI_TANGKAP }, { e: "🥤", k: "tumbler", v: NILAI_TANGKAP }, { e: "🧥", k: "cardigan", v: NILAI_TANGKAP },
   { e: "💣", k: "bom", v: -70000 }, { e: "💣", k: "bom", v: -70000 }, { e: "💣", k: "bom", v: -70000 },
 ];
+/* Bom besar ZONK: jarang muncul, ukurannya besar; tertangkap = saldo langsung jadi 0 */
+const ZONK = { e: "💩", k: "zonk", zonk: true };
+const MAKANAN = ["🍰", "🍩", "🍓", "🍣", "🍜", "🧁", "🍕", "🍫"];   /* ikon makanan diacak tiap muncul */
+const PELUANG_ZONK = 0.06;     /* 6% tiap barang yang muncul */
+const MAKS_ULANG = 10;         /* main pertama + maksimal 10× main ulang */
+const SALDO_BANTUAN = 5000000;  /* kesempatan ulang habis tapi saldo kurang: dikasih saldo bantuan ini */
 
 const KATEGORI = {
-  cincin: "💍 Cincin", lm: "🪙 Logam Mulia", sepatu: "👟 Sepatu", tas: "👜 Handbag",
+  cincin: "💍 Cincin", lm: "🪙 Logam Mulia", makanan: "🍰 Makanan", sepatu: "👟 Sepatu", tas: "👜 Handbag",
   tumbler: "🥤 Tumbler", cardigan: "🧥 Cardigan", lain: "✍️ Barang lain",
 };
 const UKURAN_BAJU = ["XS", "S", "M", "L", "XL", "XXL"];
@@ -498,14 +504,20 @@ function tangkap() {
     ${progres("tangkap")}
     <span class="tag">Misi 3 dari 8</span>
     <h2>Tangkap saldo belanja</h2>
-    <p class="sub">Geser keranjang (jari, mouse, atau tombol panah). Setiap barang yang ditangkap nambah saldo belanja buat misi 6. Awas 💣, saldonya berkurang! Kalau bisa tangkap 💎 jackpot, saldo langsung nambah ${rp(NILAI_JACKPOT)} dan game selesai.</p>
-    <p class="note" style="margin:-8px 0 12px">Semua barang +100rb · 💣 −70rb · 💎 jackpot +${rp(NILAI_JACKPOT)} · saldo tidak dibatasi</p>
+    <p class="sub">Geser keranjang (jari, mouse, atau tombol panah). Setiap barang yang ditangkap nambah saldo belanja buat misi 6. Awas 💣, saldonya berkurang, dan hati-hati 💩 ZONK, saldonya langsung jadi Rp 0! Kalau bisa tangkap 💎 jackpot, saldo langsung nambah ${rp(NILAI_JACKPOT)} dan game selesai.</p>
+    <p class="note" style="margin:-8px 0 12px">Semua barang +100rb · 💣 −70rb · 💩 ZONK = saldo Rp 0 · 💎 jackpot +${rp(NILAI_JACKPOT)} · saldo tidak dibatasi</p>
     <div class="hud"><span>Saldo: <b id="skor" style="color:var(--rose)">${rp(SALDO_AWAL)}</b></span><span><span id="waktu">${DURASI_TANGKAP} detik</span> <button class="chip" id="ulang" hidden style="min-height:32px;padding:2px 10px;margin-left:6px">↻ Ulang</button></span></div>
-    <div class="row" style="margin-bottom:12px">
+    <div class="row" style="margin-bottom:12px;align-items:center">
       <button class="btn" id="go">Mulai tangkap</button>
+      <span class="note" id="sisaUlang"></span>
     </div>
     <div class="game-wrap"><canvas id="catch" aria-label="Area permainan tangkap barang" role="img"></canvas></div>
   </section>`;
+  if ((S.tangkapMain || 0) > MAKS_ULANG) return tangkapHabis();
+  /* sisa main ulang = 10 dikurangi berapa kali sudah mulai ulang (main pertama tidak dihitung) */
+  const sisaUlang = () => MAKS_ULANG - Math.max(0, (S.tangkapMain || 0) - 1);
+  const tulisSisa = () => { document.getElementById("sisaUlang").textContent = (S.tangkapMain || 0) ? `Sisa main ulang: ${sisaUlang()}×` : `Kesempatan main ulang: ${MAKS_ULANG}×`; };
+  tulisSisa();
   const cv = document.getElementById("catch"), ctx = cv.getContext("2d");
   let W, H, dpr;
   const ukur = () => { dpr = window.devicePixelRatio || 1; W = cv.clientWidth; H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); };
@@ -520,13 +532,19 @@ function tangkap() {
     ctx.clearRect(0, 0, W, H);
     ctx.font = "30px 'Segoe UI Emoji', 'Apple Color Emoji', sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
     items.forEach(it => {
+      if (it.zonk) {
+        ctx.save(); ctx.font = "46px 'Segoe UI Emoji', 'Apple Color Emoji', sans-serif";
+        ctx.shadowColor = "#e53935"; ctx.shadowBlur = 16; ctx.fillText(it.e, it.x, it.y);
+        ctx.shadowBlur = 0; ctx.font = "800 11px 'Segoe UI', sans-serif"; ctx.fillStyle = "#b71c1c"; ctx.fillText("ZONK", it.x, it.y + 30);
+        return ctx.restore();
+      }
       if (!it.jp) return ctx.fillText(it.e, it.x, it.y);
       ctx.save(); ctx.font = "34px 'Segoe UI Emoji', 'Apple Color Emoji', sans-serif";
       ctx.shadowColor = "#ffd54f"; ctx.shadowBlur = 18; ctx.fillText(it.e, it.x, it.y); ctx.restore();
     });
     /* teks +Rp / −Rp yang melayang sebentar di atas keranjang */
     ctx.font = "700 16px 'Segoe UI', sans-serif";
-    efek.forEach(f => { ctx.globalAlpha = Math.max(0, f.t / 0.9); ctx.fillStyle = f.v < 0 ? "#b71c1c" : "#2e7d32"; ctx.fillText(singkat(f.v), f.x, f.y); });
+    efek.forEach(f => { ctx.globalAlpha = Math.max(0, f.t / 0.9); ctx.fillStyle = f.v < 0 ? "#b71c1c" : "#2e7d32"; ctx.fillText(f.teks || singkat(f.v), f.x, f.y); });
     ctx.globalAlpha = 1;
     ctx.fillStyle = "#d81b60";
     const y = H - 26;
@@ -541,7 +559,8 @@ function tangkap() {
     /* makin lama makin cepat: kecepatan naik sampai 2x, jeda muncul turun dari 0,5 ke 0,26 detik */
     const lv = 1 - sisa / DURASI_TANGKAP;
     if (spawnT <= 0) {
-      const b = BENDA[Math.floor(Math.random() * BENDA.length)];
+      let b = Math.random() < PELUANG_ZONK ? ZONK : BENDA[Math.floor(Math.random() * BENDA.length)];
+      if (b.k === "makanan") b = { ...b, e: MAKANAN[Math.floor(Math.random() * MAKANAN.length)] };
       items.push({ ...b, x: 24 + Math.random() * (W - 48), y: -20, speed: (170 + Math.random() * 120) * (1 + lv), vx: Math.random() < 0.45 ? (Math.random() - 0.5) * 170 : 0 });
       spawnT = 0.5 - lv * 0.24;
     }
@@ -563,12 +582,18 @@ function tangkap() {
     });
     efek.forEach(f => { f.t -= dt; f.y -= 40 * dt; }); efek = efek.filter(f => f.t > 0);
     items = items.filter(it => {
-      if (it.y > H - 40 && it.y < H - 10 && Math.abs(it.x - basket.x) < basket.w / 2 + (it.jp ? -6 : 6)) {
+      if (it.y > H - 40 && it.y < H - 10 && Math.abs(it.x - basket.x) < basket.w / 2 + (it.jp ? -6 : it.zonk ? 14 : 6)) {
         hitung[it.k] = (hitung[it.k] || 0) + 1;
         if (it.jp) {
           kenaJackpot = true; saldo += NILAI_JACKPOT;
           efek.push({ v: NILAI_JACKPOT, x: basket.x, y: H - 50, t: 0.9 });
           document.getElementById("skor").textContent = rp(saldo);
+          return false;
+        }
+        if (it.zonk) {
+          saldo = 0;
+          efek.push({ v: -1, teks: "ZONK! Saldo Rp0", x: Math.max(70, Math.min(W - 70, basket.x)), y: H - 50, t: 1.2 });
+          const sk = document.getElementById("skor"); sk.textContent = rp(saldo); sk.style.color = "var(--warn)";
           return false;
         }
         saldo += it.v;
@@ -600,7 +625,7 @@ function tangkap() {
     /* diulang karena tinggi halaman ikut berubah setelah area main dibesarkan */
     for (let i = 0; i < 3; i++) {
       hud.scrollIntoView({ block: "start" });
-      cv.style.height = Math.max(240, Math.floor(vh - cv.getBoundingClientRect().top - 12)) + "px";
+      cv.style.height = Math.max(240, Math.min(420, Math.floor(vh - cv.getBoundingClientRect().top - 12))) + "px";   /* maksimal 420px supaya tidak terlalu besar */
     }
     ukur();
   };
@@ -612,12 +637,16 @@ function tangkap() {
     if (on) { pasLayar(); window.addEventListener("resize", pasLayar); }
     else window.removeEventListener("resize", pasLayar);
   };
-  document.getElementById("ulang").onclick = () => { bersihkan(); tangkap(); };
+  document.getElementById("ulang").onclick = () => {
+    kirim("3/8 Tangkap Saldo", `Main ke-${S.tangkapMain} dihentikan di tengah (tombol Ulang), saldo saat itu ${rp(saldo)}`);
+    bersihkan(); tangkap();
+  };
   const go = document.getElementById("go");
   go.onclick = () => {
     if (jalan) return;
     jalan = true; go.disabled = true; go.textContent = "Lagi main...";
-    go.closest(".row").hidden = true; document.getElementById("ulang").hidden = false;
+    S.tangkapMain = (S.tangkapMain || 0) + 1; save();
+    go.closest(".row").hidden = true; document.getElementById("ulang").hidden = sisaUlang() <= 0;
     kunciLayar(true);
     mulai = last = performance.now(); raf = requestAnimationFrame(loop);
   };
@@ -626,31 +655,55 @@ function tangkap() {
     go.closest(".row").hidden = false; document.getElementById("ulang").hidden = true;
     /* saldo minimal = harga kado utama termurah; kurang dari itu harus main ulang */
     const minimal = Math.min(...PRODUK.filter(p => UTAMA.includes(p.kategori) && p.tersedia !== false).map(p => p.harga));
+    const habis = sisaUlang() <= 0;
+    /* kesempatan ulang habis tapi saldo kurang: dikasih SALDO_BANTUAN */
+    const bantuan = habis && saldo < minimal;
+    const hasilGame = saldo;
+    if (bantuan) saldo = SALDO_BANTUAN;
     const lolos = saldo >= minimal;
-    S.tangkapCoba = (S.tangkapCoba || 0) + 1;
+    S.tangkapCoba = S.tangkapMain;
     S.tangkap = hitung; S.saldo = saldo; save();
     const urut = Object.entries(hitung).filter(([k]) => k !== "bom" && k !== "jackpot").sort((a, b) => b[1] - a[1]);
     kirim("3/8 Tangkap Saldo",
-      `Percobaan ke-${S.tangkapCoba}: saldo ${rp(saldo)}${lolos ? "" : " (kurang, main ulang)"} (modal awal ${rp(SALDO_AWAL)}, tanpa batas atas)\n` +
+      `Main ke-${S.tangkapMain} (main ulang terpakai ${S.tangkapMain - 1} dari ${MAKS_ULANG}): saldo ${rp(hasilGame)}${bantuan ? ` — kesempatan habis, dikasih saldo bantuan ${rp(saldo)}` : lolos ? "" : " (kurang, main ulang)"}\n` +
       (urut.length ? urut.map(([k, n]) => `${KATEGORI[k] || k}: ${n}`).join("\n") : "Tidak ada barang yang ditangkap") +
-      `\n💣 Bom tertangkap: ${hitung.bom || 0}` + (kenaJackpot ? "\n💎 JACKPOT tertangkap! +" + rp(NILAI_JACKPOT) : ""));
+      `\n💣 Bom tertangkap: ${hitung.bom || 0}\n💣 ZONK tertangkap: ${hitung.zonk || 0}` + (kenaJackpot ? "\n💎 JACKPOT tertangkap! +" + rp(NILAI_JACKPOT) : ""));
     bersihkan();
     /* hasil di atas tombol (tombol di atas area main) supaya kelihatan di HP */
     go.closest(".row").insertAdjacentHTML("beforebegin", `
       <div class="saldo-box"><span>Saldo belanja kamu</span><b${saldo < 0 ? ' style="color:var(--warn)"' : ""}>${rp(saldo)}</b></div>
-      <p class="note" style="margin-bottom:12px">${!lolos ? `Yah, saldonya ${saldo < 0 ? "minus" : "kurang"} 😭 Butuh minimal ${rp(minimal)} buat beli kado utama. Coba lagi ya!`
-        : kenaJackpot ? "💎 JACKPOT! Saldonya nambah " + rp(NILAI_JACKPOT) + "! 🎉" : "Saldo ini dipakai buat belanja di misi 6."}${hitung.bom ? ` Kena bom ${hitung.bom}×.` : ""}</p>`);
+      <p class="note" style="margin-bottom:12px">${bantuan ? `Kesempatan main ulang sudah habis 😅 Hasil game ${rp(hasilGame)}, tapi kamu tetap dikasih saldo ${rp(saldo)} buat beli kado utama.` : !lolos ? `Yah, saldonya ${saldo < 0 ? "minus" : "kurang"} 😭 Butuh minimal ${rp(minimal)} buat beli kado utama. Coba lagi ya!`
+        : kenaJackpot ? "💎 JACKPOT! Saldonya nambah " + rp(NILAI_JACKPOT) + "! 🎉" : "Saldo ini dipakai buat belanja di misi 6."}${hitung.bom ? ` Kena bom ${hitung.bom}×.` : ""}${hitung.zonk ? ` Kena ZONK ${hitung.zonk}×.` : ""}</p>`);
     go.disabled = false;
     if (lolos) {
       go.textContent = "Lanjut ke misi 4"; go.onclick = () => ke("hitung");
-      go.insertAdjacentHTML("afterend", `<button class="btn ghost" id="lagi">Main ulang</button>`);
-      document.getElementById("lagi").onclick = () => tangkap();
+      if (!habis) {
+        go.insertAdjacentHTML("afterend", `<button class="btn ghost" id="lagi">Main ulang</button>`);
+        document.getElementById("lagi").onclick = () => tangkap();
+      }
     }
     else { go.textContent = "Main ulang"; go.onclick = () => tangkap(); }
+    document.getElementById("sisaUlang").textContent = habis ? "Kesempatan main ulang sudah habis" : `Sisa main ulang: ${sisaUlang()}×`;
     go.focus({ preventScroll: true }); $app.querySelector(".saldo-box").scrollIntoView({ block: "center", behavior: "smooth" });
   };
   gambar();
   bersihkan = () => { cancelAnimationFrame(raf); kunciLayar(false); document.removeEventListener("keydown", kunci); window.removeEventListener("resize", ukur); };
+}
+
+/* Dibuka lagi setelah semua kesempatan terpakai (misal halaman di-refresh): tidak bisa main lagi, pakai saldo terakhir */
+function tangkapHabis() {
+  const minimal = Math.min(...PRODUK.filter(p => UTAMA.includes(p.kategori) && p.tersedia !== false).map(p => p.harga));
+  if (typeof S.saldo !== "number" || S.saldo < minimal) { S.saldo = SALDO_BANTUAN; save(); }
+  $app.innerHTML = `
+  <section class="card pop">
+    ${progres("tangkap")}
+    <span class="tag">Misi 3 dari 8</span>
+    <h2>Tangkap saldo belanja</h2>
+    <p class="sub">Kesempatan main ulang (${MAKS_ULANG}×) sudah habis.</p>
+    <div class="saldo-box"><span>Saldo belanja kamu</span><b>${rp(S.saldo)}</b></div>
+    <div class="row"><button class="btn" id="go">Lanjut ke misi 4</button></div>
+  </section>`;
+  document.getElementById("go").onclick = () => ke("hitung");
 }
 
 /* ---------- 4. Hitung Cepat (salah = hukuman selfie) ---------- */
