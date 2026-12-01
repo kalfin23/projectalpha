@@ -112,7 +112,8 @@
   /* Tangkap */
   .game-wrap { position: relative; border-radius: 18px; overflow: hidden; background: #fff7fa; border: 2px solid var(--blush); touch-action: none; }
   canvas#catch { display: block; width: 100%; height: 380px; height: min(380px, 62svh); }
-  .hud { display: flex; justify-content: space-between; font-weight: 600; color: var(--ink-soft); margin-bottom: 8px; }
+  html.kunci, html.kunci body { overflow: hidden; overscroll-behavior: none; }
+  .hud { scroll-margin-top: 10px; display: flex; align-items: center; justify-content: space-between; font-weight: 600; color: var(--ink-soft); margin-bottom: 8px; }
 
   /* Kartu gosok */
   .scratch { position: relative; border-radius: 16px; overflow: hidden; margin-bottom: 8px; }
@@ -206,7 +207,7 @@ const NAMA = "Shafira";
 const EMAIL_TUJUAN = "kalfinbagas@gmail.com";   /* lewat FormSubmit; kiriman pertama perlu aktivasi dari inbox ini */
 const SALDO = (window.KATALOG && KATALOG.saldo) || 4000000;
 const MAKS_PELENGKAP = 2;
-const DURASI_TANGKAP = 20;     /* detik */
+const DURASI_TANGKAP = 30;     /* detik */
 const WAKTU_PILIH = 10;        /* detik per pertanyaan Ini atau Itu */
 
 const PERTANYAAN = [
@@ -226,7 +227,7 @@ const PERTANYAAN = [
 /* Jackpot: muncul 2× per game (kalau belum tertangkap), mantul ke dinding & memantul naik-turun, arahnya suka berubah.
    Tertangkap = saldo langsung penuh dan game selesai. */
 const JACKPOT = { e: "💎", k: "jackpot", jp: true };
-const JACKPOT_MUNCUL = [[4, 8], [11, 15]];   /* rentang detik kemunculan */
+const JACKPOT_MUNCUL = [[5, 10], [16, 22]];   /* rentang detik kemunculan */
 
 /* Game Tangkap = cari saldo belanja. Saldo hasil game dipakai di toko (misi 6). */
 const SALDO_AWAL = 0;         /* game mulai dari saldo 0; boleh turun sampai minus kena bom */
@@ -235,7 +236,7 @@ const NILAI_TANGKAP = 100000;   /* semua barang nilainya sama */
 const BENDA = [
   { e: "💍", k: "cincin", v: NILAI_TANGKAP }, { e: "🪙", k: "lm", v: NILAI_TANGKAP }, { e: "👟", k: "sepatu", v: NILAI_TANGKAP },
   { e: "👜", k: "tas", v: NILAI_TANGKAP }, { e: "🥤", k: "tumbler", v: NILAI_TANGKAP }, { e: "🧥", k: "cardigan", v: NILAI_TANGKAP },
-  { e: "💣", k: "bom", v: -1000000 }, { e: "💣", k: "bom", v: -1000000 }, { e: "💣", k: "bom", v: -1000000 },
+  { e: "💣", k: "bom", v: -70000 }, { e: "💣", k: "bom", v: -70000 }, { e: "💣", k: "bom", v: -70000 },
 ];
 
 const KATEGORI = {
@@ -498,8 +499,8 @@ function tangkap() {
     <span class="tag">Misi 3 dari 8</span>
     <h2>Tangkap saldo belanja</h2>
     <p class="sub">Geser keranjang (jari, mouse, atau tombol panah). Setiap barang yang ditangkap nambah saldo belanja buat misi 6. Awas 💣, saldonya berkurang! Kalau bisa tangkap 💎 jackpot, saldo langsung nambah ${rp(NILAI_JACKPOT)} dan game selesai.</p>
-    <p class="note" style="margin:-8px 0 12px">Semua barang +100rb · 💣 −1 juta · 💎 jackpot +${rp(NILAI_JACKPOT)} · saldo tidak dibatasi</p>
-    <div class="hud"><span>Saldo: <b id="skor" style="color:var(--rose)">${rp(SALDO_AWAL)}</b></span><span id="waktu">${DURASI_TANGKAP} detik</span></div>
+    <p class="note" style="margin:-8px 0 12px">Semua barang +100rb · 💣 −70rb · 💎 jackpot +${rp(NILAI_JACKPOT)} · saldo tidak dibatasi</p>
+    <div class="hud"><span>Saldo: <b id="skor" style="color:var(--rose)">${rp(SALDO_AWAL)}</b></span><span><span id="waktu">${DURASI_TANGKAP} detik</span> <button class="chip" id="ulang" hidden style="min-height:32px;padding:2px 10px;margin-left:6px">↻ Ulang</button></span></div>
     <div class="row" style="margin-bottom:12px">
       <button class="btn" id="go">Mulai tangkap</button>
     </div>
@@ -591,15 +592,38 @@ function tangkap() {
   };
   document.addEventListener("keydown", kunci);
   window.addEventListener("resize", ukur);
+  /* waktu main: layar dikunci (tidak bisa scroll) dan area main dipaskan ke tinggi layar */
+  const tahan = e => e.preventDefault();
+  const pasLayar = () => {
+    const hud = $app.querySelector(".hud");
+    const vh = window.visualViewport ? visualViewport.height : innerHeight;
+    /* diulang karena tinggi halaman ikut berubah setelah area main dibesarkan */
+    for (let i = 0; i < 3; i++) {
+      hud.scrollIntoView({ block: "start" });
+      cv.style.height = Math.max(240, Math.floor(vh - cv.getBoundingClientRect().top - 12)) + "px";
+    }
+    ukur();
+  };
+  const kunciLayar = on => {
+    document.documentElement.classList.toggle("kunci", on);
+    const f = on ? "addEventListener" : "removeEventListener";
+    document[f]("touchmove", tahan, { passive: false });
+    document[f]("wheel", tahan, { passive: false });
+    if (on) { pasLayar(); window.addEventListener("resize", pasLayar); }
+    else window.removeEventListener("resize", pasLayar);
+  };
+  document.getElementById("ulang").onclick = () => { bersihkan(); tangkap(); };
   const go = document.getElementById("go");
   go.onclick = () => {
     if (jalan) return;
     jalan = true; go.disabled = true; go.textContent = "Lagi main...";
-    go.scrollIntoView({ block: "start", behavior: "smooth" });
+    go.closest(".row").hidden = true; document.getElementById("ulang").hidden = false;
+    kunciLayar(true);
     mulai = last = performance.now(); raf = requestAnimationFrame(loop);
   };
   const selesai = () => {
-    cancelAnimationFrame(raf); jalan = false;
+    cancelAnimationFrame(raf); jalan = false; kunciLayar(false);
+    go.closest(".row").hidden = false; document.getElementById("ulang").hidden = true;
     /* saldo minimal = harga kado utama termurah; kurang dari itu harus main ulang */
     const minimal = Math.min(...PRODUK.filter(p => UTAMA.includes(p.kategori) && p.tersedia !== false).map(p => p.harga));
     const lolos = saldo >= minimal;
@@ -617,12 +641,16 @@ function tangkap() {
       <p class="note" style="margin-bottom:12px">${!lolos ? `Yah, saldonya ${saldo < 0 ? "minus" : "kurang"} 😭 Butuh minimal ${rp(minimal)} buat beli kado utama. Coba lagi ya!`
         : kenaJackpot ? "💎 JACKPOT! Saldonya nambah " + rp(NILAI_JACKPOT) + "! 🎉" : "Saldo ini dipakai buat belanja di misi 6."}${hitung.bom ? ` Kena bom ${hitung.bom}×.` : ""}</p>`);
     go.disabled = false;
-    if (lolos) { go.textContent = "Lanjut ke misi 4"; go.onclick = () => ke("hitung"); }
+    if (lolos) {
+      go.textContent = "Lanjut ke misi 4"; go.onclick = () => ke("hitung");
+      go.insertAdjacentHTML("afterend", `<button class="btn ghost" id="lagi">Main ulang</button>`);
+      document.getElementById("lagi").onclick = () => tangkap();
+    }
     else { go.textContent = "Main ulang"; go.onclick = () => tangkap(); }
     go.focus({ preventScroll: true }); $app.querySelector(".saldo-box").scrollIntoView({ block: "center", behavior: "smooth" });
   };
   gambar();
-  bersihkan = () => { cancelAnimationFrame(raf); document.removeEventListener("keydown", kunci); window.removeEventListener("resize", ukur); };
+  bersihkan = () => { cancelAnimationFrame(raf); kunciLayar(false); document.removeEventListener("keydown", kunci); window.removeEventListener("resize", ukur); };
 }
 
 /* ---------- 4. Hitung Cepat (salah = hukuman selfie) ---------- */
